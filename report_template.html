@@ -9,7 +9,7 @@
 :root {
   color-scheme: light dark;
   --shell: #006d77; --shell-deep: #00545c; --on-shell: #fff;
-  --cone: #ff6b00; --mid: #00838f;
+  --cone: #ff6b00; --mid: #00838f; --home: #8a3b8f;
   --bg: #fff; --sunk: #edf4f5; --ink: #0c2a30; --soft: #4e676d; --line: #d3e0e2; --pick: #dcf0f1;
   --land: #fff; --around: #dfeaec; --border: #b9cbce;
   --sign: "DIN Alternate", Bahnschrift, "Roboto Condensed", "Arial Narrow", sans-serif;
@@ -17,7 +17,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --shell: #00626b; --shell-deep: #004c53; --cone: #ff8126; --mid: #35bcc8;
+    --shell: #00626b; --shell-deep: #004c53; --cone: #ff8126; --mid: #35bcc8; --home: #d796dc;
     --bg: #10272c; --sunk: #0a1c20; --ink: #e9f3f4; --soft: #a3babe; --line: #274248; --pick: #1a3e45;
     --land: #17343a; --around: #0a1c20; --border: #33535a;
   }
@@ -46,22 +46,25 @@ a { color: inherit; }
 .board { display: grid; grid-template-columns: 390px 390px minmax(0, 1fr); }
 .list, .job { overflow-y: auto; }
 .list { border-right: 1px solid var(--line); }
-.list h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 9px; background: var(--sunk); padding: 10px 20px; font-size: 18px; }
-.list h2 span { margin-left: auto; color: var(--soft); }
-.dot { width: 13px; height: 13px; border-radius: 50%; flex: none; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; padding: 13px 20px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; content-visibility: auto; contain-intrinsic-height: 78px; }
+.checks { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; background: var(--sunk); }
+.checks button { display: grid; justify-items: center; gap: 3px; padding: 9px 4px 7px; border: 2px solid transparent; border-radius: 8px; background: var(--bg); font-size: 14.5px; font-weight: 600; }
+.checks button:hover { border-color: var(--border); }
+.checks button[aria-pressed=true] { border-color: var(--mid); background: var(--pick); }
+.checks svg { width: 28px; height: 28px; }
+.icon { width: 22px; height: 22px; flex: none; }
+.active { color: var(--cone); } .big { color: var(--mid); } .homes { color: var(--home); }
+.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 18px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; content-visibility: auto; contain-intrinsic-height: 62px; }
+.row strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .has { display: flex; gap: 3px; }
 .row:hover { background: var(--sunk); }
 .row[aria-current=true] { background: var(--pick); }
 .row:focus-visible { outline-offset: -3px; }
 .row strong { font: 700 20px/1.2 var(--sign); }
-.row .worth { font: 700 18px/1.3 var(--sign); text-align: right; }
-.row small { font-size: 14.5px; color: var(--soft); }
+.row .worth { font: 700 18px/1.3 var(--sign); color: var(--soft); min-width: 62px; text-align: right; }
 .end { padding: 18px 20px 28px; }
 .plain { width: 100%; min-height: 48px; border: 2px solid var(--shell); border-radius: 6px; background: none; font-weight: 600; }
 .plain:hover { background: var(--pick); }
 
-.row .when { justify-self: end; font-size: 14.5px; }
-.row small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .job { padding: 24px; }
 .job h2 { font-size: 34px; }
@@ -74,9 +77,22 @@ a { color: inherit; }
 .who { margin-top: 10px; }
 .who b { display: block; }
 .who span { color: var(--soft); }
-.dates { margin-top: 22px; padding: 14px 16px; border-left: 6px solid var(--cone); background: var(--sunk); }
-.dates b { font: 700 21px/1.25 var(--sign); display: block; }
-.dates p { color: var(--soft); }
+.met { display: grid; gap: 10px; margin-top: 26px; list-style: none; }
+.met li { display: flex; align-items: center; gap: 14px; font-size: 18px; font-weight: 600; }
+.met .icon { width: 34px; height: 34px; }
+.plainfact { margin-top: 24px; font-size: 18px; }
+.menu { position: relative; }
+.menu summary { display: grid; place-items: center; height: 44px; padding: 0 16px; border-radius: 6px; background: var(--shell-deep); font-weight: 600; cursor: pointer; list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu[data-on] summary { background: var(--bg); color: var(--ink); }
+.menu div { position: absolute; z-index: 20; top: 52px; right: 0; width: 270px; display: grid; gap: 12px; padding: 16px; border-radius: 8px; background: var(--bg); color: var(--ink); border: 1px solid var(--border); }
+.menu label { display: grid; gap: 4px; font-weight: 600; }
+.controls .menu select { width: 100%; border: 1px solid var(--border); }
+.rules { list-style: none; padding: 0; display: grid; gap: 16px; }
+.rules li { display: flex; align-items: center; gap: 14px; }
+.rules .icon { width: 38px; height: 38px; }
+.rules b { display: block; font: 700 19px/1.2 var(--sign); }
+.small { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 8px; color: var(--soft); max-width: 62ch; }
 .facts { margin-top: 20px; list-style: none; display: grid; gap: 6px; }
 .job h3 { margin-top: 24px; font-size: 19px; }
 .job h3 + p { margin-top: 6px; overflow-wrap: anywhere; }
@@ -101,8 +117,6 @@ a { color: inherit; }
 .city circle.on { stroke: var(--ink); stroke-width: 4; }
 .zoom { position: absolute; right: 14px; top: 14px; display: grid; gap: 6px; }
 .zoom button { width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); font: 700 24px/1 var(--sign); }
-.key { position: absolute; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px; border-radius: 6px; background: var(--bg); font-size: 14px; }
-.key span { display: flex; align-items: center; gap: 6px; }
 .tip { position: absolute; z-index: 5; pointer-events: none; padding: 7px 11px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 14.5px; white-space: nowrap; }
 .tip b { display: block; font: 700 17px/1.2 var(--sign); }
 
@@ -111,7 +125,6 @@ dialog::backdrop { background: rgb(6 28 33 / .6); }
 dialog header { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 12px; }
 dialog h2 { font-size: 26px; }
 dialog header button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--sunk); font-weight: 600; }
-dialog ul { padding-left: 20px; display: grid; gap: 9px; max-width: 62ch; }
 .plot { position: relative; }
 .plot svg { display: block; width: 100%; height: 300px; }
 .plot text { fill: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -126,7 +139,7 @@ dialog ul { padding-left: 20px; display: grid; gap: 9px; max-width: 62ch; }
 @media (min-width: 801px) and (max-width: 1180px) {
   .board { grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
   .controls input { flex-basis: 120px; }
-  .controls select { flex: 0 1 140px; }
+  .controls select { flex: 0 1 170px; }
   .controls { flex-wrap: nowrap; }
   .list { grid-row: 1 / 3; }
   .map { grid-area: 1 / 2; }
@@ -145,7 +158,7 @@ dialog ul { padding-left: 20px; display: grid; gap: 9px; max-width: 62ch; }
   .switch button[aria-pressed=true] { background: var(--bg); color: var(--ink); }
   .board { display: block; }
   .list { border: 0; overflow: visible; }
-  .list h2, .row, .end { padding-left: 16px; padding-right: 16px; }
+  .row, .end { padding-left: 16px; padding-right: 16px; }
   .map { display: none; height: calc(100dvh - 235px); min-height: 380px; }
   .show-map .map { display: block; }
   .show-map .list { display: none; }
@@ -157,27 +170,33 @@ dialog ul { padding-left: 20px; display: grid; gap: 9px; max-width: 62ch; }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-active" viewBox="0 0 24 24"><path fill="currentColor" d="M10.3 2h3.4l1.300 4.500H9zM8.400 8.500h7.200l1.300 4.500H7.100zM6.500 15h11l1.200 4H22v3H2v-3h3.300z"/></symbol>
+  <symbol id="i-big" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm-1.100 4h2.200v1.500c1.7.3 2.900 1.300 3.200 2.900h-2.400c-.3-.7-.9-1.100-1.900-1.100-1.100 0-1.700.5-1.700 1.200 0 .8.8 1 2.300 1.400 2 .5 3.900 1.100 3.900 3.500 0 1.700-1.300 2.900-3.400 3.200V19h-2.200v-1.400c-2-.3-3.300-1.500-3.500-3.300h2.500c.2.900 1 1.400 2.200 1.400 1.200 0 1.900-.5 1.900-1.200 0-.9-.9-1.200-2.400-1.500-1.900-.5-3.800-1-3.800-3.400 0-1.600 1.200-2.800 3.100-3.100z"/></symbol>
+  <symbol id="i-homes" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 1 12h3v10h6v-7h4v7h6V12h3z"/></symbol>
+</svg>
 <header class="top">
   <h1>Buffalo job sites</h1>
   <div class="controls">
     <input id="find" type="search" placeholder="Search" aria-label="Search by address or company">
     <select id="hood" aria-label="Neighborhood"><option value="">All areas</option></select>
-    <select id="type" aria-label="Permit type"><option value="">All permits</option></select>
-    <select id="sort" aria-label="Sort by">
-      <option value="value">Biggest first</option>
-      <option value="issued">Newest first</option><option value="address">By address</option></select>
+    <details class="menu" id="menu"><summary>Filters</summary><div>
+      <label>Permit type<select id="type"><option value="">All permits</option></select></label>
+      <label>Sort by<select id="sort">
+        <option value="best">Suggested first</option><option value="cost">Highest cost</option>
+        <option value="issued">Newest permit</option><option value="address">Address</option></select></label>
+    </div></details>
   </div>
-  <div class="links"><button type="button" id="show-trend">Trend</button><button type="button" id="show-help">Help</button></div>
+  <div class="links"><button type="button" id="show-trend">Trend</button><button type="button" id="show-help">How we pick</button></div>
   <div class="switch"><button type="button" id="as-list" aria-pressed="true">List</button><button type="button" id="as-map" aria-pressed="false">Map</button></div>
 </header>
 
 <main class="board" id="board">
-  <section class="list" id="list" aria-label="Job sites"></section>
+  <section class="list" aria-label="Job sites"><div class="checks" id="checks" role="group" aria-label="Show only"></div><div id="list"></div></section>
   <section class="job" id="job" aria-label="Selected job site" tabindex="-1"></section>
   <section class="map" id="map" aria-label="Map">
     <svg class="city" id="city" role="img" aria-label="Map of the listed job sites"></svg>
     <div class="zoom"><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="out" aria-label="Zoom out">−</button></div>
-    <div class="key" id="key"></div>
   </section>
 </main>
 
@@ -189,8 +208,9 @@ dialog ul { padding-left: 20px; display: grid; gap: 9px; max-width: 62ch; }
 </dialog>
 
 <dialog id="help" aria-labelledby="help-title">
-  <header><h2 id="help-title">How this works</h2><button type="button" data-close>Close</button></header>
-  <ul id="help-list"></ul>
+  <header><h2 id="help-title">How we pick</h2><button type="button" data-close>Close</button></header>
+  <ul class="rules" id="rules"></ul>
+  <div class="small" id="small"></div>
 </dialog>
 
 <script type="application/json" id="data">__REPORT_DATA__</script>
@@ -198,9 +218,11 @@ dialog ul { padding-left: 20px; display: grid; gap: 9px; max-width: 62ch; }
 "use strict";
 const D = JSON.parse(document.getElementById("data").textContent);
 const $ = id => document.getElementById(id);
-// Two groups, both plain facts: is there a state filing with construction dates, or only a city permit?
-const DATED = { name: "Construction dates on file", color: "--cone", size: 9 };
-const PERMIT = { name: "City permits", color: "--mid", size: 6 };
+const CHECKS = {
+  active: { name: "Active site", rule: "New York State lists it as active. The owner filed the dates." },
+  big: { name: "Big job", rule: "" },
+  homes: { name: "New homes", rule: "The city permit adds homes." },
+};
 const PAGE = 100;
 const PERMITS = {
   GC: "General construction", REPAIR: "Repair", ELECTRICAL: "Electrical", HEATING: "Heating", "REP-PLANS": "Repair with plans", INTBLDOUT: "Interior build-out",
@@ -208,7 +230,7 @@ const PERMITS = {
   PARKINGLOT: "Parking lot", TOWERSATT: "Antenna or tower", OUTDORCAFE: "Outdoor cafe", USE: "Property use",
 };
 const phone = () => matchMedia("(max-width: 800px)").matches;
-const state = { limit: PAGE, picked: null };
+const state = { limit: PAGE, picked: null, all: false, only: null };
 
 // ---- Words
 const fmt = n => n.toLocaleString("en-US");
@@ -226,7 +248,6 @@ function proper(text) {
 }
 const isPerson = name => /^[A-Za-z.' -]+$/.test(name) && name.trim().split(/\s+/).length <= 4
   && !/\b(LLC|INC|CO|CORP|COMPAN(Y|IES)|CONSTRUCTION\w*|CONTRACT\w*|SERVICES?|GROUP|ROOF\w*|ELECTRIC\w*|PLUMBING|HEATING|BUILD\w*|DEVEL\w*|MANAGEMENT|PROPERT\w*|OUTLET|HOMES?)\b/i.test(name);
-const group = l => l.state ? DATED : PERMIT;
 const month = s => date(day(s), { month: "short", year: "numeric" });
 const permitName = t => PERMITS[t] || t[0] + t.slice(1).toLowerCase();
 
@@ -242,10 +263,19 @@ function svg(tag, attrs = {}) {
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   return node;
 }
-const dot = t => el("i", { className: "dot", style: `background:var(${t.color})` });
+function icon(name) {
+  const node = svg("svg", { class: "icon " + name, "aria-hidden": "true" });
+  node.append(svg("use", { href: "#i-" + name }));
+  return node;
+}
 const sentence = text => /[a-z]/.test(text) ? text : text.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (_, a, b) => a + b.toUpperCase());
 const call = n => { const d = n.replace(/\D/g, ""); return d.length === 10 ? { href: "tel:+1" + d, text: d.replace(/(...)(...)(....)/, "($1) $2-$3") } : null; };
-const summary = l => l.state ? proper(l.state.name) : sentence(l.description) || permitName(l.main_type) + " permit";
+// Someone to call: the main company, or the next company on a permit here that has a phone.
+function caller(l) {
+  if (call(l.phone)) return { company: l.contact, phone: call(l.phone), person: l.contact_person };
+  const o = l.others.find(o => call(o.phone));
+  return o ? { company: o.company, phone: call(o.phone), note: permitName(o.type) + " permit here" } : { company: l.contact, person: l.contact_person };
+}
 
 // ---- Filters
 D.leads.forEach((l, i) => { l.id = i; l.find = [l.address, l.contact, l.contact_person, l.state?.name, l.state?.owner, ...l.others.map(o => o.company)].join(" ").toLowerCase(); });
@@ -259,48 +289,52 @@ hoods.delete("Unknown"); hoods.delete("UNKNOWN");
 let matches = [], current = [];
 function select() {
   const words = $("find").value.trim().toLowerCase(), hood = $("hood").value, type = $("type").value, by = $("sort").value;
-  matches = D.leads.filter(l => (!words || l.find.includes(words)) && (!hood || l.neighborhood === hood) && (!type || l.permit_types.includes(type)));
-  const order = { value: () => 0, issued: (a, b) => b.latest.localeCompare(a.latest),
+  const found = D.leads.filter(l => (!words || l.find.includes(words)) && (!hood || l.neighborhood === hood) && (!type || l.permit_types.includes(type)));
+  for (const b of $("checks").children) b.querySelector("span").textContent = fmt(found.filter(l => l.checks.includes(b.dataset.check)).length);
+  // A search looks through every site, so nobody misses a small one they typed in.
+  matches = state.only ? found.filter(l => l.checks.includes(state.only)) : state.all || words ? found : found.filter(l => l.checks.length);
+  state.rest = state.only ? 0 : found.length - matches.length;
+  const order = { best: () => 0, cost: (a, b) => b.cost - a.cost, issued: (a, b) => b.latest.localeCompare(a.latest),
     address: (a, b) => a.address.localeCompare(b.address, "en", { numeric: true }) }[by];
-  matches.sort((a, b) => order(a, b) || a.id - b.id);   // the file is already in "biggest first" order
+  matches.sort((a, b) => order(a, b) || a.id - b.id);   // the file is already in "suggested first" order
   current = matches.slice(0, state.limit);
+  $("menu").toggleAttribute("data-on", !!type || by !== "best");
 }
 
 // ---- List
 function row(l) {
   const b = el("button", { type: "button", className: "row", id: "row-" + l.id },
-    el("strong", { textContent: proper(l.address) }), el("span", { className: "worth", textContent: money(l.state && l.earlier ? Math.max(l.value, l.earlier.value) : l.value) }),
-    el("small", { textContent: summary(l) }), el("small", { className: "when", textContent: l.state ? "Until " + month(l.state.end) : date(day(l.latest), { month: "short", day: "numeric" }) }));
+    el("strong", { textContent: proper(l.address) }),
+    el("span", { className: "has", role: "img", "aria-label": l.checks.map(c => CHECKS[c].name).join(", ") }, ...l.checks.map(icon)),
+    el("span", { className: "worth", textContent: money(l.cost) }));
   b.setAttribute("aria-current", l.id === state.picked);
   b.onclick = () => pick(l.id);
   return b;
 }
 function drawList() {
-  const nodes = [];
-  const heading = (name, n, g) => nodes.push(el("h2", {}, g ? dot(g) : "", name, el("span", { textContent: fmt(n) })));
-  if ($("sort").value === "value") {
-    for (const g of [DATED, PERMIT]) {
-      const rows = current.filter(l => group(l) === g);
-      if (rows.length) { heading(g.name, matches.filter(l => group(l) === g).length, g); nodes.push(...rows.map(row)); }
-    }
-  } else if (current.length) { heading("Job sites", matches.length); nodes.push(...current.map(row)); }
-  const end = el("div", { className: "end" }), left = matches.length - current.length;
-  if (left) {
-    const b = el("button", { type: "button", className: "plain", textContent: `Show ${fmt(Math.min(PAGE, left))} more` });
-    b.onclick = () => { state.limit += PAGE; update(false); };
-    end.append(b);
-  } else if (!current.length) {
-    const b = el("button", { type: "button", className: "plain", textContent: "Clear search and filters" });
-    b.onclick = () => { $("find").value = $("hood").value = $("type").value = ""; update(); };
-    end.append(el("p", { textContent: "Nothing matches." }), b);
+  const nodes = current.map(row), end = el("div", { className: "end" }), left = matches.length - current.length;
+  const button = (text, act) => { const b = el("button", { type: "button", className: "plain", textContent: text }); b.onclick = act; end.append(b); };
+  if (left) button(`Show ${fmt(Math.min(PAGE, left))} more`, () => { state.limit += PAGE; update(false); });
+  else if (state.rest) button(`Show ${fmt(state.rest)} other ${state.rest === 1 ? "site" : "sites"}`, () => { state.all = true; update(false); });
+  else if (!current.length) {
+    end.append(el("p", { textContent: "Nothing matches." }));
+    button("Clear filters", () => { $("find").value = $("hood").value = $("type").value = ""; setOnly(null); });
   }
   if (end.childNodes.length) nodes.push(end);
   $("list").replaceChildren(...nodes);
+}
+function setOnly(check) {
+  state.only = check;
+  for (const b of $("checks").children) b.setAttribute("aria-pressed", b.dataset.check === check);
+  update();
 }
 
 // ---- Selected job
 function facts(l) {
   const list = [];
+  if (l.state) list.push(`Filed dates: ${month(l.state.start)} to ${month(l.state.end)}`);
+  if (l.state?.owner) list.push("Owner: " + proper(l.state.owner));
+  if (l.state?.acres) list.push(`${l.state.acres} ${l.state.acres === 1 ? "acre" : "acres"} of ground work`);
   if (l.issued) list.push(`${permitName(l.main_type)} permit issued ${date(day(l.issued))}`);
   if (l.units_added) list.push(`Adds ${plural(l.units_added, "home")}`);
   if (l.permits.length > 1) list.push(`${l.permits.length} permits here in the last ${D.windowDays} days`);
@@ -320,28 +354,25 @@ function drawJob() {
   if (!l) return $("job").replaceChildren();
   const back = el("button", { type: "button", className: "back", textContent: "Back" });
   back.onclick = () => { closeSheet(); if (pushed) { pushed = false; history.back(); } };
-  const phoneLink = call(l.phone);
-  const person = l.contact_person && l.contact_person !== l.contact ? l.contact_person : "";
+  const who = caller(l), person = who.person && who.person !== who.company ? who.person : "";
+  const met = {
+    active: () => (l.state.start > D.made ? "Starts " + month(l.state.start) : "Planned finish " + month(l.state.end)),
+    big: () => money(l.cost) + " job", homes: () => plural(l.units_added, "new home"),
+  };
   $("job").replaceChildren(back,
     el("h2", { textContent: proper(l.address) }),
-    el("p", { className: "where", textContent: [l.neighborhood, l.zip].filter(Boolean).join(", ") }),
-    el("p", { className: "what", textContent: l.state ? proper(l.state.name) : l.value > 1 ? money(l.value) + " project cost on the permit" : "No cost on the permit" }),
-    phoneLink ? el("a", { className: "call", href: phoneLink.href, textContent: "Call " + phoneLink.text })
-      : el("p", { className: "nophone", textContent: l.others.some(o => call(o.phone)) ? "No phone listed. Try a company below." : "No phone in public records" }),
-    el("p", { className: "who" }, el("b", { textContent: proper(l.contact) || "No company listed" }),
-      l.state && l.contact === l.state.owner ? el("span", { textContent: "Site owner" }) : "",
-      person ? el("span", { textContent: (isPerson(person) ? "Ask for " : "Permit filed by ") + proper(person) }) : ""),
-    l.state ? el("div", { className: "dates" }, el("b", { textContent: `${month(l.state.start)} to ${month(l.state.end)}` }),
-      el("p", { textContent: "Construction dates the owner filed with New York State" }),
-      l.state.owner && l.state.owner !== l.contact ? el("p", { textContent: "Owner: " + proper(l.state.owner) }) : "",
-      l.state.acres ? el("p", { textContent: `${l.state.acres} ${l.state.acres === 1 ? "acre" : "acres"} of ground work` }) : "") : "",
-    facts(l),
-    l.description ? el("h3", { textContent: l.main_type ? "The work, from the permit" : "The work, from the state filing" }) : "",
-    l.description ? el("p", { textContent: sentence(l.description) }) : "",
-    l.others.length ? el("h3", { textContent: "Other companies on permits here" }) : "", others(l),
-    el("details", { className: "more" }, el("summary", { textContent: "Where this comes from" }),
-      el("p", { className: "meta", textContent: [l.permits.length ? `City of Buffalo permits: ${l.permits.join(", ")}.` : "", l.earlier ? `Earlier permit: ${l.earlier.permit}.` : "",
-        l.state ? `New York State stormwater permit: ${l.state.id}.` : "", l.phone_source ? `Phone: ${l.phone_source}.` : ""].filter(Boolean).join(" ") })),
+    el("p", { className: "where", textContent: l.state ? proper(l.state.name) : l.neighborhood }),
+    who.phone ? el("a", { className: "call", href: who.phone.href, textContent: "Call " + who.phone.text }) : el("p", { className: "nophone", textContent: "No phone on record" }),
+    el("p", { className: "who" }, el("b", { textContent: proper(who.company) || "No company listed" }),
+      who.note ? el("span", { textContent: who.note }) : person ? el("span", { textContent: (isPerson(person) ? "Ask for " : "Filed by ") + proper(person) }) : ""),
+    l.checks.length ? el("ul", { className: "met" }, ...l.checks.map(c => el("li", {}, icon(c), met[c]())))
+      : el("p", { className: "plainfact", textContent: [money(l.cost), permitName(l.main_type).toLowerCase(), "permit"].filter(Boolean).join(" ").replace(/^./, c => c.toUpperCase()) }),
+    el("details", { className: "more" }, el("summary", { textContent: "More details" }), facts(l),
+      l.description ? el("h3", { textContent: "The work" }) : "", l.description ? el("p", { textContent: sentence(l.description) }) : "",
+      l.others.length ? el("h3", { textContent: "Companies here" }) : "", others(l),
+      el("h3", { textContent: "Records" }),
+      el("p", { className: "meta", textContent: [l.permits.length ? `City permits ${l.permits.join(", ")}.` : "", l.earlier ? `Earlier permit ${l.earlier.permit}.` : "",
+        l.state ? `State permit ${l.state.id}.` : "", l.phone_source ? `Phone from ${l.phone_source}.` : ""].filter(Boolean).join(" ") })),
     l.latitude && l.longitude ? el("a", { className: "go", href: `https://www.google.com/maps/dir/?api=1&destination=${+l.latitude},${+l.longitude}`,
       target: "_blank", rel: "noopener noreferrer", textContent: "Get directions" }) : "");
   $("job").scrollTop = 0;
@@ -370,7 +401,7 @@ function closeSheet() {
 addEventListener("popstate", () => { pushed = false; closeSheet();
   setTimeout(() => $("row-" + state.picked)?.focus({ preventScroll: true }));   // going back clears the focus
 });
-addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+addEventListener("keydown", e => { if (e.key === "Escape") { $("menu").open = false; closeSheet(); } });
 
 // ---- Map
 const CITY = $("city"), SHRINK = Math.cos(42.9 * Math.PI / 180), SCALE = 10000;
@@ -404,12 +435,12 @@ function zoom(by, px, py) {
 function drawMap() {
   const [W, H] = size(), unit = view.w / W;
   CITY.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.w * H / W}`);
-  const placed = [];
+  const placed = [], close = view.w < (cityBox[3] - cityBox[1]) * 0.7;   // names only once zoomed in
   names.replaceChildren();
   for (const [name, a] of Object.entries(areas)) {
     a.path.classList.toggle("on", name === $("hood").value);
     const [x, y] = a.middle, half = name.length * 3.3 * unit, tall = 9 * unit;
-    if (half * 2 > (a.box[2] - a.box[0]) * 1.05 || placed.some(p => Math.abs(p[0] - x) < p[2] + half && Math.abs(p[1] - y) < tall * 2)) continue;
+    if (!close || half * 2 > (a.box[2] - a.box[0]) * 1.05 || placed.some(p => Math.abs(p[0] - x) < p[2] + half && Math.abs(p[1] - y) < tall * 2)) continue;
     placed.push([x, y, half]);
     const t = svg("text", { x, y, "font-size": 12 * unit });
     t.textContent = name;
@@ -421,8 +452,8 @@ function drawDots() {
   const unit = view.w / size()[0];
   const order = current.filter(l => l.latitude && l.longitude).sort((a, b) => (a.id === state.picked) - (b.id === state.picked) || b.id - a.id);
   dots.replaceChildren(...order.map(l => {
-    const [cx, cy] = project(l.longitude, l.latitude), t = group(l), on = l.id === state.picked;
-    return svg("circle", { cx, cy, r: (t.size + (on ? 4 : 0)) * unit, style: `fill:var(${t.color})`, "data-id": l.id, class: on ? "on" : "" });
+    const [cx, cy] = project(l.longitude, l.latitude), on = l.id === state.picked, good = l.checks.length;
+    return svg("circle", { cx, cy, r: ((good ? 8 : 4.5) + (on ? 4 : 0)) * unit, style: `fill:var(${good ? "--cone" : "--mid"})`, "data-id": l.id, class: on ? "on" : "" });
   }));
 }
 const tip = el("div", { className: "tip" });
@@ -450,7 +481,7 @@ CITY.addEventListener("pointermove", e => {
   if (!was) {
     const l = nearest(e, 14);
     CITY.style.cursor = l ? "pointer" : "";
-    return l ? showTip($("map"), ...now, proper(l.address), l.state ? "Until " + month(l.state.end) : money(l.value) || permitName(l.main_type)) : tip.remove();
+    return l ? showTip($("map"), ...now, proper(l.address), l.checks.map(c => CHECKS[c].name).join(", ") || permitName(l.main_type) + " permit") : tip.remove();
   }
   tip.remove();
   moved += Math.hypot(now[0] - was[0], now[1] - was[1]);
@@ -534,7 +565,7 @@ function update(refit = true) {
   if (refit || !current.some(l => l.id === state.picked)) state.picked = !phone() && current.length ? current[0].id : null;
   drawJob();
   $("row-" + state.picked)?.setAttribute("aria-current", "true");
-  if (refit) { $("list").scrollTop = 0; fit(areas[$("hood").value]?.box || cityBox); } else drawDots();
+  if (refit) { $("list").parentElement.scrollTop = 0; fit(areas[$("hood").value]?.box || cityBox); } else drawDots();
 }
 for (const id of ["hood", "type", "sort"]) $(id).onchange = () => update();
 $("find").oninput = () => update();
@@ -546,16 +577,22 @@ for (const [id, map] of [["as-list", false], ["as-map", true]]) $(id).onclick = 
 $("show-trend").onclick = () => { $("trend").showModal(); drawTrend(); };
 $("show-help").onclick = () => $("help").showModal();
 for (const d of document.querySelectorAll("dialog")) d.onclick = e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); };
-$("key").append(...[DATED, PERMIT].map(t => el("span", {}, dot(t), t.name)));
-$("help-list").append(...[
-  "Everything here comes from official public records. Nothing is scored or estimated.",
-  `Orange sites are listed as active by New York State, with construction dates filed by the owner. Plans can change.`,
-  `Teal sites got a City of Buffalo permit in the last ${D.windowDays} days. They are listed by the cost on the permit.`,
-  "No public record says how many toilets a site needs. Ask how many workers will be there.",
-  "The federal minimum (OSHA 1926.51) is 1 toilet for up to 20 workers. Above that, it is 1 toilet and 1 urinal per 40 workers, or per 50 at sites with 200 or more.",
-  D.homeownersIncluded ? `${D.homeowners} sites may belong to private homeowners. Their names are hidden.` : `${D.homeowners} sites that may belong to private homeowners are left out.`,
-  `Records were last downloaded ${date(day(D.updated))}.`,
-].map(t => el("li", { textContent: t })));
+CHECKS.big.rule = `The permit cost is ${money(D.bigJob)} or more.`;
+for (const [key, c] of Object.entries(CHECKS)) {
+  const b = el("button", { type: "button", "data-check": key }, icon(key), el("div", {}, c.name + " ", el("span")));
+  b.setAttribute("aria-pressed", "false");
+  b.onclick = () => setOnly(state.only === key ? null : key);
+  $("checks").append(b);
+  $("rules").append(el("li", {}, icon(key), el("div", {}, el("b", { textContent: c.name }), c.rule)));
+}
+$("small").append(...[
+  "A site needs one check to be suggested. More checks rank higher, then higher cost.",
+  `The checks are our choice, and the facts are official records. We have no rental records to test them against.`,
+  "Ask how many workers are on site. The federal minimum is 1 toilet for up to 20.",
+  D.homeownersIncluded ? "Possible private homes are included without names." : `${D.homeowners} possible private homes are left out.`,
+  `Updated ${date(day(D.updated))}.`,
+].map(t => el("p", { textContent: t })));
+document.addEventListener("click", e => { if (!$("menu").contains(e.target)) $("menu").open = false; });
 let timer;
 addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => { if (!phone() && state.picked === null) update(); else fit(areas[$("hood").value]?.box || cityBox); if ($("trend").open) drawTrend(); }, 150); });
 update();

@@ -14,14 +14,14 @@ HERE = Path(__file__).parent
 WEEKS = 104
 
 CSV_COLUMNS = [
-    "address", "zip", "neighborhood", "council_district", "highest_permit_cost", "permit_type", "permit_issued",
+    "checks_passed", "address", "zip", "neighborhood", "council_district", "highest_permit_cost", "permit_type", "permit_issued",
     "latest_permit", "housing_units_added", "contact", "permit_applicant", "phone", "phone_source", "license",
     "description", "permit_types", "permits", "other_companies", "larger_earlier_permit", "state_site_name",
     "state_filed_start", "state_filed_end", "state_filed_acres", "state_permit_id", "latitude", "longitude",
     "possible_homeowner",
 ]
 HTML_FIELDS = [
-    "address", "zip", "neighborhood", "value", "issued", "latest", "main_type", "units_added", "contact",
+    "checks", "cost", "address", "zip", "neighborhood", "value", "issued", "latest", "main_type", "units_added", "contact",
     "contact_person", "phone", "phone_source", "description", "permit_types", "permits", "others", "earlier",
     "state", "latitude", "longitude", "homeowner",
 ]
@@ -31,7 +31,7 @@ def csv_row(lead):
     state, earlier = lead["state"] or {}, lead["earlier"]
     others = [" ".join(x for x in (o["company"], o["phone"], f"({o['type']})") if x) for o in lead["others"]]
     return [
-        lead["address"], lead["zip"], lead["neighborhood"], lead["council_district"], lead["value"] or "",
+        lead["checks"], lead["address"], lead["zip"], lead["neighborhood"], lead["council_district"], lead["value"] or "",
         lead["main_type"], lead["issued"], lead["latest"] if lead["permits"] else "", lead["units_added"] or "",
         lead["contact"], lead["contact_person"], lead["phone"], lead["phone_source"], lead["license"],
         lead["description"], lead["permit_types"], lead["permits"], others,
@@ -125,7 +125,7 @@ def main(argv=None):
     args.out.mkdir(parents=True, exist_ok=True)
     write_csv(sites, args.out / "leads.csv")
     write_html(sites, weekly, args.out / "report.html", {
-        "updated": last_sync, "made": str(args.today), "windowDays": config["window_days"],
+        "updated": last_sync, "made": str(args.today), "windowDays": config["window_days"], "bigJob": config["big_job"],
         "homeowners": homeowners, "homeownersIncluded": args.include_homeowners,
     })
     print(f"Wrote {len(sites):,} job sites to {args.out / 'leads.csv'} and {args.out / 'report.html'}")
