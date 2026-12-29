@@ -42,10 +42,10 @@ def make(tmp_path):
 HOMEOWNER = dict(applicant="PAT SAMPLE", licno=None, property_class_code="210")
 
 
-def test_csv_is_sorted_with_estimates_labelled(make):
-    rows, _, _ = make([permit("SMALL", aptype="PLUMBING", value=500), permit("BIG", value=9_000_000)])
+def test_csv_is_sorted_by_cost_with_no_estimates(make):
+    rows, page, _ = make([permit("SMALL", aptype="PLUMBING", value=500), permit("BIG", value=9_000_000)])
     assert [r["permits"] for r in rows] == ["BIG", "SMALL"]
-    assert "estimate" in rows[0]["rental_window_estimate"] and "estimate" in rows[0]["rental_units_estimate"]
+    assert not [c for c in rows[0] if "estimate" in c or "score" in c]
     assert float(rows[0]["longitude"]) == -78.87
 
 

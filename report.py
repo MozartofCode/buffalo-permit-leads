@@ -1,4 +1,4 @@
-"""Write the ranked leads to leads.csv and an offline report.html."""
+"""Write the job sites to leads.csv and an offline report.html."""
 import argparse
 import csv
 import json
@@ -8,26 +8,37 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import fetch
-import score
+import leads
 
 HERE = Path(__file__).parent
 WEEKS = 104
 
-CSV_COLUMNS = {
-    "score": "score", "address": "address", "zip": "zip", "neighborhood": "neighborhood",
-    "job_label": "project_type", "value": "project_value", "units_added": "units_added",
-    "issued": "issued", "contact": "contact", "contact_person": "permit_applicant",
-    "phone": "phone", "license": "license", "contact_source": "contact_source",
-    "rental_window": "rental_window_estimate", "rental_units": "rental_units_estimate",
-    "reasons": "reasons", "description": "description", "permit_types": "permit_types",
-    "permits": "permits", "older_permit": "older_permit", "council_district": "council_district",
-    "latitude": "latitude", "longitude": "longitude", "homeowner": "possible_homeowner",
-}
-HTML_FIELDS = [
-    "score", "address", "zip", "neighborhood", "job", "job_label", "value", "issued", "contact",
-    "contact_person", "phone", "rental_start", "rental_end", "units_low", "units_high", "reasons",
-    "description", "permit_types", "older_permit", "latitude", "longitude", "homeowner",
+CSV_COLUMNS = [
+    "address", "zip", "neighborhood", "council_district", "highest_permit_cost", "permit_type", "permit_issued",
+    "latest_permit", "housing_units_added", "contact", "permit_applicant", "phone", "phone_source", "license",
+    "description", "permit_types", "permits", "other_companies", "larger_earlier_permit", "state_site_name",
+    "state_filed_start", "state_filed_end", "state_filed_acres", "state_permit_id", "latitude", "longitude",
+    "possible_homeowner",
 ]
+HTML_FIELDS = [
+    "address", "zip", "neighborhood", "value", "issued", "latest", "main_type", "units_added", "contact",
+    "contact_person", "phone", "phone_source", "description", "permit_types", "permits", "others", "earlier",
+    "state", "latitude", "longitude", "homeowner",
+]
+
+
+def csv_row(lead):
+    state, earlier = lead["state"] or {}, lead["earlier"]
+    others = [" ".join(x for x in (o["company"], o["phone"], f"({o['type']})") if x) for o in lead["others"]]
+    return [
+        lead["address"], lead["zip"], lead["neighborhood"], lead["council_district"], lead["value"] or "",
+        lead["main_type"], lead["issued"], lead["latest"] if lead["permits"] else "", lead["units_added"] or "",
+        lead["contact"], lead["contact_person"], lead["phone"], lead["phone_source"], lead["license"],
+        lead["description"], lead["permit_types"], lead["permits"], others,
+        f"{earlier['permit']} {leads.money(earlier['value'])} issued {earlier['issued']}" if earlier else "",
+        state.get("name"), state.get("start"), state.get("end"), state.get("acres"), state.get("id"),
+        lead["latitude"], lead["longitude"], lead["homeowner"],
+    ]
 
 
 def csv_cell(value):
@@ -41,13 +52,13 @@ def csv_cell(value):
     return "" if value is None else value
 
 
-def write_csv(leads, path):
+def write_csv(sites, path):
     # utf-8-sig so Excel reads accents correctly.
     with open(path, "w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.writer(handle)
-        writer.writerow(CSV_COLUMNS.values())
-        for lead in leads:
-            writer.writerow([csv_cell(lead[field]) for field in CSV_COLUMNS])
+        writer.writerow(CSV_COLUMNS)
+        for lead in sites:
+            writer.writerow([csv_cell(value) for value in csv_row(lead)])
 
 
 def weekly_counts(db, data_date):
@@ -73,10 +84,10 @@ def safe_json(data):
     return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
-def write_html(leads, weekly, path, info):
+def write_html(sites, weekly, path, info):
     boundaries = json.loads((HERE / "neighborhoods.json").read_text(encoding="utf-8"))
     data = {
-        "leads": [{f: lead[f] for f in HTML_FIELDS} for lead in leads],
+        "leads": [{f: lead[f] for f in HTML_FIELDS} for lead in sites],
         "weekly": weekly, "areas": boundaries["neighborhoods"], **info,
     }
     template = (HERE / "report_template.html").read_text(encoding="utf-8")
@@ -86,7 +97,7 @@ def write_html(leads, weekly, path, info):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", default=fetch.DB_PATH)
-    parser.add_argument("--config", default=score.CONFIG_PATH)
+    parser.add_argument("--config", default=leads.CONFIG_PATH)
     parser.add_argument("--out", type=Path, default=Path("."), help="output folder")
     parser.add_argument("--today", type=date.fromisoformat, default=date.today(), help="YYYY-MM-DD")
     parser.add_argument("--include-homeowners", action="store_true",
@@ -102,22 +113,22 @@ def main(argv=None):
         if not last_sync:
             print("ERROR: the download never finished. Run fetch.py first.", file=sys.stderr)
             return 1
-        config = score.load_config(args.config)
-        leads = score.build_leads(db, config, args.today)
+        config = leads.load_config(args.config)
+        sites = leads.build_leads(db, config, args.today)
         weekly = weekly_counts(db, min(args.today, date.fromisoformat(last_sync)))
     finally:
         db.close()
 
-    homeowners = sum(x["homeowner"] for x in leads)
+    homeowners = sum(x["homeowner"] for x in sites)
     if not args.include_homeowners:
-        leads = [x for x in leads if not x["homeowner"]]
+        sites = [x for x in sites if not x["homeowner"]]
     args.out.mkdir(parents=True, exist_ok=True)
-    write_csv(leads, args.out / "leads.csv")
-    write_html(leads, weekly, args.out / "report.html", {
+    write_csv(sites, args.out / "leads.csv")
+    write_html(sites, weekly, args.out / "report.html", {
         "updated": last_sync, "made": str(args.today), "windowDays": config["window_days"],
         "homeowners": homeowners, "homeownersIncluded": args.include_homeowners,
     })
-    print(f"Wrote {len(leads):,} leads to {args.out / 'leads.csv'} and {args.out / 'report.html'}")
+    print(f"Wrote {len(sites):,} job sites to {args.out / 'leads.csv'} and {args.out / 'report.html'}")
     print(f"Possible private homeowners {'included, marked' if args.include_homeowners else 'left out'}: "
           f"{homeowners:,}")
     age = (args.today - date.fromisoformat(last_sync)).days

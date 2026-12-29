@@ -9,7 +9,7 @@
 :root {
   color-scheme: light dark;
   --shell: #006d77; --shell-deep: #00545c; --on-shell: #fff;
-  --cone: #ff6b00; --mid: #00838f; --pale: #86c5ca; --faint: #b4bfc2;
+  --cone: #ff6b00; --mid: #00838f;
   --bg: #fff; --sunk: #edf4f5; --ink: #0c2a30; --soft: #4e676d; --line: #d3e0e2; --pick: #dcf0f1;
   --land: #fff; --around: #dfeaec; --border: #b9cbce;
   --sign: "DIN Alternate", Bahnschrift, "Roboto Condensed", "Arial Narrow", sans-serif;
@@ -17,7 +17,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --shell: #00626b; --shell-deep: #004c53; --cone: #ff8126; --mid: #35bcc8; --pale: #a9d3d7; --faint: #50666b;
+    --shell: #00626b; --shell-deep: #004c53; --cone: #ff8126; --mid: #35bcc8;
     --bg: #10272c; --sunk: #0a1c20; --ink: #e9f3f4; --soft: #a3babe; --line: #274248; --pick: #1a3e45;
     --land: #17343a; --around: #0a1c20; --border: #33535a;
   }
@@ -56,14 +56,12 @@ a { color: inherit; }
 .row strong { font: 700 20px/1.2 var(--sign); }
 .row .worth { font: 700 18px/1.3 var(--sign); text-align: right; }
 .row small { font-size: 14.5px; color: var(--soft); }
-.row .units { justify-self: end; align-self: center; }
 .end { padding: 18px 20px 28px; }
 .plain { width: 100%; min-height: 48px; border: 2px solid var(--shell); border-radius: 6px; background: none; font-weight: 600; }
 .plain:hover { background: var(--pick); }
 
-.units { display: inline-flex; flex-wrap: wrap; gap: 2px; color: var(--mid); }
-.units svg { width: 10px; height: 17px; }
-.units .extra { opacity: .38; }
+.row .when { justify-self: end; font-size: 14.5px; }
+.row small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .job { padding: 24px; }
 .job h2 { font-size: 34px; }
@@ -76,15 +74,18 @@ a { color: inherit; }
 .who { margin-top: 10px; }
 .who b { display: block; }
 .who span { color: var(--soft); }
-.need { margin-top: 22px; padding: 16px 0; border: solid var(--line); border-width: 1px 0; }
-.need .units { margin-bottom: 8px; gap: 4px; }
-.need .units svg { width: 20px; height: 34px; }
-.need b { font: 700 21px/1.2 var(--sign); display: block; }
-.need p { color: var(--soft); }
-.why { margin-top: 18px; list-style: none; display: grid; gap: 7px; }
-.why li { padding-left: 24px; position: relative; }
-.why li::before { content: "+"; position: absolute; left: 3px; top: -1px; font: 700 20px/1.3 var(--sign); color: var(--mid); }
-.why li.watch::before { content: "!"; left: 6px; color: var(--cone); }
+.dates { margin-top: 22px; padding: 14px 16px; border-left: 6px solid var(--cone); background: var(--sunk); }
+.dates b { font: 700 21px/1.25 var(--sign); display: block; }
+.dates p { color: var(--soft); }
+.facts { margin-top: 20px; list-style: none; display: grid; gap: 6px; }
+.job h3 { margin-top: 24px; font-size: 19px; }
+.job h3 + p { margin-top: 6px; overflow-wrap: anywhere; }
+.also { list-style: none; }
+.also li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.also b, .also span { display: block; }
+.also span { color: var(--soft); font-size: 14.5px; }
+.also a { display: inline-block; padding: 5px 0; font-weight: 600; text-underline-offset: 4px; }
+
 .more { margin-top: 20px; }
 .more summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .more p { margin-top: 6px; overflow-wrap: anywhere; }
@@ -156,11 +157,6 @@ dialog ul { padding-left: 20px; display: grid; gap: 9px; max-width: 62ch; }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="toilet" viewBox="0 0 20 34">
-  <path fill="currentColor" d="M3 4 5 1h10l2 3h1v3H2V4zM3 8h14v24h2v2H1v-2h2z"/>
-  <path fill="none" stroke="var(--bg)" stroke-width="1.4" d="M6 11.5h8V31H6z"/><path fill="var(--bg)" d="M11 20h2v3h-2zM7.5 13.5h5V15h-5z"/>
-</symbol></svg>
-
 <header class="top">
   <h1>Buffalo job sites</h1>
   <div class="controls">
@@ -168,7 +164,7 @@ dialog ul { padding-left: 20px; display: grid; gap: 9px; max-width: 62ch; }
     <select id="hood" aria-label="Neighborhood"><option value="">All areas</option></select>
     <select id="type" aria-label="Permit type"><option value="">All permits</option></select>
     <select id="sort" aria-label="Sort by">
-      <option value="score">Best first</option><option value="value">Biggest first</option>
+      <option value="value">Biggest first</option>
       <option value="issued">Newest first</option><option value="address">By address</option></select>
   </div>
   <div class="links"><button type="button" id="show-trend">Trend</button><button type="button" id="show-help">Help</button></div>
@@ -202,31 +198,23 @@ dialog ul { padding-left: 20px; display: grid; gap: 9px; max-width: 62ch; }
 "use strict";
 const D = JSON.parse(document.getElementById("data").textContent);
 const $ = id => document.getElementById(id);
-const TIERS = [
-  { min: 60, name: "Call first", color: "--cone", size: 8 },
-  { min: 40, name: "Worth a call", color: "--mid", size: 7 },
-  { min: 20, name: "Maybe", color: "--pale", size: 6 },
-  { min: 0, name: "Unlikely", color: "--faint", size: 4 },
-];
-const JOBS = {
-  new_building: "New building", conversion: "Building conversion", addition: "Addition", large_project: "Large project",
-  site_work: "Paving or site work", exterior: "Roof or exterior", interior: "Interior work", general: "Construction or repair",
-  pool_or_garage: "Pool, garage or shed", trade: "Electric, plumbing or heating", demolition: "Demolition", minor: "Small permit",
-};
+// Two groups, both plain facts: is there a state filing with construction dates, or only a city permit?
+const DATED = { name: "Construction dates on file", color: "--cone", size: 9 };
+const PERMIT = { name: "City permits", color: "--mid", size: 6 };
+const PAGE = 100;
 const PERMITS = {
-  GC: "General construction", REPAIR: "Repair", "REP-PLANS": "Repair with plans", INTBLDOUT: "Interior build-out",
+  GC: "General construction", REPAIR: "Repair", ELECTRICAL: "Electrical", HEATING: "Heating", "REP-PLANS": "Repair with plans", INTBLDOUT: "Interior build-out",
   TEAROUT: "Interior tear-out", FENDRIVE: "Fence or driveway", GARSHED: "Garage or shed", "SWIM POOL": "Swimming pool",
   PARKINGLOT: "Parking lot", TOWERSATT: "Antenna or tower", OUTDORCAFE: "Outdoor cafe", USE: "Property use",
 };
 const phone = () => matchMedia("(max-width: 800px)").matches;
-const state = { low: false, picked: null };
+const state = { limit: PAGE, picked: null };
 
 // ---- Words
 const fmt = n => n.toLocaleString("en-US");
 const money = v => v > 1 ? v >= 1e6 ? "$" + (v / 1e6).toFixed(1).replace(".0", "") + "M" : v >= 1000 ? "$" + Math.round(v / 1000) + "K" : "$" + Math.round(v) : "";
 const day = s => new Date(s + "T00:00:00Z");
 const date = (d, o = { month: "short", day: "numeric", year: "numeric" }) => d.toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
-const range = (a, b) => a === b ? String(a) : `${a} to ${b}`;
 const plural = (n, word) => `${n} ${word}${String(n) === "1" ? "" : "s"}`;
 // City records are in capitals. Make them readable, but leave initials alone.
 const KEEP = /^(LLC|LLP|PLLC|LP|II|III|IV|WNY|HVAC|USA|NY|DBA|UDN|YMCA|DWC|EG)$/;
@@ -238,8 +226,8 @@ function proper(text) {
 }
 const isPerson = name => /^[A-Za-z.' -]+$/.test(name) && name.trim().split(/\s+/).length <= 4
   && !/\b(LLC|INC|CO|CORP|COMPAN(Y|IES)|CONSTRUCTION\w*|CONTRACT\w*|SERVICES?|GROUP|ROOF\w*|ELECTRIC\w*|PLUMBING|HEATING|BUILD\w*|DEVEL\w*|MANAGEMENT|PROPERT\w*|OUTLET|HOMES?)\b/i.test(name);
-const tier = l => TIERS.find(t => l.score >= t.min);
-const jobName = l => JOBS[l.job] || l.job_label;
+const group = l => l.state ? DATED : PERMIT;
+const month = s => date(day(s), { month: "short", year: "numeric" });
 const permitName = t => PERMITS[t] || t[0] + t.slice(1).toLowerCase();
 
 // City text only ever enters the page through textContent.
@@ -255,18 +243,12 @@ function svg(tag, attrs = {}) {
   return node;
 }
 const dot = t => el("i", { className: "dot", style: `background:var(${t.color})` });
-function toilets(l) {
-  const box = el("span", { className: "units", role: "img", "aria-label": `Estimate: ${plural(range(l.units_low, l.units_high), "toilet")}`, title: `Estimate: ${plural(range(l.units_low, l.units_high), "toilet")}` });
-  for (let i = 0; i < l.units_high; i++) {
-    const icon = svg("svg", { "aria-hidden": "true", class: i < l.units_low ? "" : "extra" });
-    icon.append(svg("use", { href: "#toilet" }));
-    box.append(icon);
-  }
-  return box;
-}
+const sentence = text => /[a-z]/.test(text) ? text : text.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (_, a, b) => a + b.toUpperCase());
+const call = n => { const d = n.replace(/\D/g, ""); return d.length === 10 ? { href: "tel:+1" + d, text: d.replace(/(...)(...)(....)/, "($1) $2-$3") } : null; };
+const summary = l => l.state ? proper(l.state.name) : sentence(l.description) || permitName(l.main_type) + " permit";
 
 // ---- Filters
-D.leads.forEach((l, i) => { l.id = i; l.find = `${l.address} ${l.contact} ${l.contact_person}`.toLowerCase(); });
+D.leads.forEach((l, i) => { l.id = i; l.find = [l.address, l.contact, l.contact_person, l.state?.name, l.state?.owner, ...l.others.map(o => o.company)].join(" ").toLowerCase(); });
 const hoods = new Set(), types = new Set();
 D.leads.forEach(l => { if (l.neighborhood) hoods.add(l.neighborhood); l.permit_types.forEach(t => types.add(t)); });
 D.weekly.counts.forEach(([, h, t]) => { hoods.add(h); types.add(t); });
@@ -274,91 +256,92 @@ hoods.delete("Unknown"); hoods.delete("UNKNOWN");
 [...hoods].sort().forEach(h => $("hood").append(el("option", { value: h, textContent: h })));
 [...types].sort((a, b) => permitName(a).localeCompare(permitName(b))).forEach(t => $("type").append(el("option", { value: t, textContent: permitName(t) })));
 
-let current = [], hiddenLow = 0;
+let matches = [], current = [];
 function select() {
   const words = $("find").value.trim().toLowerCase(), hood = $("hood").value, type = $("type").value, by = $("sort").value;
-  const all = D.leads.filter(l => (!words || l.find.includes(words)) && (!hood || l.neighborhood === hood) && (!type || l.permit_types.includes(type)));
-  // A search looks through every lead, so nobody misses a small job they typed in.
-  current = state.low || words ? all : all.filter(l => l.score >= 20);
-  hiddenLow = all.length - current.length;
-  const order = { score: (a, b) => a.id - b.id, value: (a, b) => b.value - a.value, issued: (a, b) => b.issued.localeCompare(a.issued),
+  matches = D.leads.filter(l => (!words || l.find.includes(words)) && (!hood || l.neighborhood === hood) && (!type || l.permit_types.includes(type)));
+  const order = { value: () => 0, issued: (a, b) => b.latest.localeCompare(a.latest),
     address: (a, b) => a.address.localeCompare(b.address, "en", { numeric: true }) }[by];
-  current.sort((a, b) => order(a, b) || a.id - b.id);
+  matches.sort((a, b) => order(a, b) || a.id - b.id);   // the file is already in "biggest first" order
+  current = matches.slice(0, state.limit);
 }
 
 // ---- List
 function row(l) {
   const b = el("button", { type: "button", className: "row", id: "row-" + l.id },
-    el("strong", { textContent: proper(l.address) }), el("span", { className: "worth", textContent: money(l.value) }),
-    el("small", { textContent: jobName(l) }), toilets(l));
+    el("strong", { textContent: proper(l.address) }), el("span", { className: "worth", textContent: money(l.state && l.earlier ? Math.max(l.value, l.earlier.value) : l.value) }),
+    el("small", { textContent: summary(l) }), el("small", { className: "when", textContent: l.state ? "Until " + month(l.state.end) : date(day(l.latest), { month: "short", day: "numeric" }) }));
   b.setAttribute("aria-current", l.id === state.picked);
   b.onclick = () => pick(l.id);
   return b;
 }
 function drawList() {
-  const nodes = [], grouped = $("sort").value === "score";
-  const heading = (name, n, t) => nodes.push(el("h2", {}, t ? dot(t) : "", name, el("span", { textContent: fmt(n) })));
-  if (!grouped && current.length) heading("Job sites", current.length);
-  let last = null;
-  for (const l of current) {
-    const t = tier(l);
-    if (grouped && t !== last) { heading(t.name, current.filter(x => tier(x) === t).length, t); last = t; }
-    nodes.push(row(l));
-  }
-  const end = el("div", { className: "end" });
-  if (!current.length) end.append(el("p", { textContent: hiddenLow ? "Only small jobs match." : "Nothing matches." }));
-  if (hiddenLow) {
-    const b = el("button", { type: "button", className: "plain", textContent: `Show ${plural(fmt(hiddenLow), "smaller job")}` });
-    b.onclick = () => { state.low = true; update(false); };
+  const nodes = [];
+  const heading = (name, n, g) => nodes.push(el("h2", {}, g ? dot(g) : "", name, el("span", { textContent: fmt(n) })));
+  if ($("sort").value === "value") {
+    for (const g of [DATED, PERMIT]) {
+      const rows = current.filter(l => group(l) === g);
+      if (rows.length) { heading(g.name, matches.filter(l => group(l) === g).length, g); nodes.push(...rows.map(row)); }
+    }
+  } else if (current.length) { heading("Job sites", matches.length); nodes.push(...current.map(row)); }
+  const end = el("div", { className: "end" }), left = matches.length - current.length;
+  if (left) {
+    const b = el("button", { type: "button", className: "plain", textContent: `Show ${fmt(Math.min(PAGE, left))} more` });
+    b.onclick = () => { state.limit += PAGE; update(false); };
     end.append(b);
   } else if (!current.length) {
     const b = el("button", { type: "button", className: "plain", textContent: "Clear search and filters" });
     b.onclick = () => { $("find").value = $("hood").value = $("type").value = ""; update(); };
-    end.append(b);
+    end.append(el("p", { textContent: "Nothing matches." }), b);
   }
   if (end.childNodes.length) nodes.push(end);
   $("list").replaceChildren(...nodes);
 }
 
 // ---- Selected job
-function reasons(l) {
-  const good = [], watch = [];
-  if (l.older_permit) watch.push("Work may have started. Ask who supplies their toilets.");
-  for (const raw of l.reasons) {
-    const text = raw.replace(/ \([+-]\d+\)$/, "");
-    let m;
-    if ((m = text.match(/^Adds (\d+) housing/))) good.push(`${plural(m[1], "new home")}`);
-    else if ((m = text.match(/^Issued (\d+) day/))) good.push(m[1] === "0" ? "Permit issued today" : `Permit is ${plural(m[1], "day")} old`);
-    else if ((m = text.match(/^(\d+) other recent/))) good.push(`${plural(m[1], "other recent permit")} here`);
-    else if (text.startsWith("Existing house")) watch.push("Existing house. Crews may use its bathroom.");
-    else if (text.startsWith("Description suggests")) watch.push(text.replace("Description suggests ", "May be "));
-  }
-  if (l.rental_end < D.made) watch.push("This job may be finished.");
-  return el("ul", { className: "why" }, ...good.map(t => el("li", { textContent: t })), ...watch.map(t => el("li", { className: "watch", textContent: t })));
+function facts(l) {
+  const list = [];
+  if (l.issued) list.push(`${permitName(l.main_type)} permit issued ${date(day(l.issued))}`);
+  if (l.units_added) list.push(`Adds ${plural(l.units_added, "home")}`);
+  if (l.permits.length > 1) list.push(`${l.permits.length} permits here in the last ${D.windowDays} days`);
+  if (l.earlier) list.push(`Earlier permit: ${[money(l.earlier.value), permitName(l.earlier.type).toLowerCase()].filter(Boolean).join(" ")}, ${date(day(l.earlier.issued))}`);
+  return el("ul", { className: "facts" }, ...list.map(t => el("li", { textContent: t })));
+}
+function others(l) {
+  if (!l.others.length) return "";
+  return el("ul", { className: "also" }, ...l.others.map(o => {
+    const c = call(o.phone);
+    return el("li", {}, el("b", { textContent: proper(o.company) }),
+      el("span", { textContent: `${permitName(o.type)} permit, ${date(day(o.issued))}` }), c ? el("a", { href: c.href, textContent: "Call " + c.text }) : "");
+  }));
 }
 function drawJob() {
   const l = D.leads[state.picked];
   if (!l) return $("job").replaceChildren();
   const back = el("button", { type: "button", className: "back", textContent: "Back" });
   back.onclick = () => { closeSheet(); if (pushed) { pushed = false; history.back(); } };
-  const digits = l.phone.replace(/\D/g, ""), number = digits.length === 10 ? digits.replace(/(...)(...)(....)/, "($1) $2-$3") : l.phone;
+  const phoneLink = call(l.phone);
   const person = l.contact_person && l.contact_person !== l.contact ? l.contact_person : "";
-  const month = { month: "short", year: "numeric" }, from = date(day(l.rental_start), month), to = date(day(l.rental_end), month);
-  const text = /[a-z]/.test(l.description) ? l.description : l.description.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (_, a, b) => a + b.toUpperCase());
   $("job").replaceChildren(back,
     el("h2", { textContent: proper(l.address) }),
     el("p", { className: "where", textContent: [l.neighborhood, l.zip].filter(Boolean).join(", ") }),
-    el("p", { className: "what", textContent: [jobName(l), money(l.value)].filter(Boolean).join(", ") }),
-    digits.length >= 10 ? el("a", { className: "call", href: "tel:+" + (digits.length === 10 ? "1" : "") + digits, textContent: "Call " + number })
-      : el("p", { className: "nophone", textContent: "No phone in city records" }),
+    el("p", { className: "what", textContent: l.state ? proper(l.state.name) : l.value > 1 ? money(l.value) + " project cost on the permit" : "No cost on the permit" }),
+    phoneLink ? el("a", { className: "call", href: phoneLink.href, textContent: "Call " + phoneLink.text })
+      : el("p", { className: "nophone", textContent: l.others.some(o => call(o.phone)) ? "No phone listed. Try a company below." : "No phone in public records" }),
     el("p", { className: "who" }, el("b", { textContent: proper(l.contact) || "No company listed" }),
+      l.state && l.contact === l.state.owner ? el("span", { textContent: "Site owner" }) : "",
       person ? el("span", { textContent: (isPerson(person) ? "Ask for " : "Permit filed by ") + proper(person) }) : ""),
-    el("div", { className: "need" }, toilets(l), el("b", { textContent: plural(range(l.units_low, l.units_high), "toilet") }),
-      el("p", { textContent: `${from === to ? from : from + " to " + to} (estimate)` })),
-    reasons(l),
-    el("details", { className: "more" }, el("summary", { textContent: "Permit details" }),
-      text ? el("p", { textContent: text }) : "",
-      el("p", { className: "meta", textContent: `Issued ${date(day(l.issued))}. ${[...new Set(l.permit_types.map(permitName))].join(", ")}. Score ${l.score} of 100.` })),
+    l.state ? el("div", { className: "dates" }, el("b", { textContent: `${month(l.state.start)} to ${month(l.state.end)}` }),
+      el("p", { textContent: "Construction dates the owner filed with New York State" }),
+      l.state.owner && l.state.owner !== l.contact ? el("p", { textContent: "Owner: " + proper(l.state.owner) }) : "",
+      l.state.acres ? el("p", { textContent: `${l.state.acres} ${l.state.acres === 1 ? "acre" : "acres"} of ground work` }) : "") : "",
+    facts(l),
+    l.description ? el("h3", { textContent: l.main_type ? "The work, from the permit" : "The work, from the state filing" }) : "",
+    l.description ? el("p", { textContent: sentence(l.description) }) : "",
+    l.others.length ? el("h3", { textContent: "Other companies on permits here" }) : "", others(l),
+    el("details", { className: "more" }, el("summary", { textContent: "Where this comes from" }),
+      el("p", { className: "meta", textContent: [l.permits.length ? `City of Buffalo permits: ${l.permits.join(", ")}.` : "", l.earlier ? `Earlier permit: ${l.earlier.permit}.` : "",
+        l.state ? `New York State stormwater permit: ${l.state.id}.` : "", l.phone_source ? `Phone: ${l.phone_source}.` : ""].filter(Boolean).join(" ") })),
     l.latitude && l.longitude ? el("a", { className: "go", href: `https://www.google.com/maps/dir/?api=1&destination=${+l.latitude},${+l.longitude}`,
       target: "_blank", rel: "noopener noreferrer", textContent: "Get directions" }) : "");
   $("job").scrollTop = 0;
@@ -438,7 +421,7 @@ function drawDots() {
   const unit = view.w / size()[0];
   const order = current.filter(l => l.latitude && l.longitude).sort((a, b) => (a.id === state.picked) - (b.id === state.picked) || b.id - a.id);
   dots.replaceChildren(...order.map(l => {
-    const [cx, cy] = project(l.longitude, l.latitude), t = tier(l), on = l.id === state.picked;
+    const [cx, cy] = project(l.longitude, l.latitude), t = group(l), on = l.id === state.picked;
     return svg("circle", { cx, cy, r: (t.size + (on ? 4 : 0)) * unit, style: `fill:var(${t.color})`, "data-id": l.id, class: on ? "on" : "" });
   }));
 }
@@ -467,7 +450,7 @@ CITY.addEventListener("pointermove", e => {
   if (!was) {
     const l = nearest(e, 14);
     CITY.style.cursor = l ? "pointer" : "";
-    return l ? showTip($("map"), ...now, proper(l.address), [jobName(l), money(l.value)].filter(Boolean).join(", ")) : tip.remove();
+    return l ? showTip($("map"), ...now, proper(l.address), l.state ? "Until " + month(l.state.end) : money(l.value) || permitName(l.main_type)) : tip.remove();
   }
   tip.remove();
   moved += Math.hypot(now[0] - was[0], now[1] - was[1]);
@@ -546,6 +529,7 @@ CHART.addEventListener("keydown", e => {
 
 // ---- Everything together
 function update(refit = true) {
+  if (refit) state.limit = PAGE;
   select(); drawList();
   if (refit || !current.some(l => l.id === state.picked)) state.picked = !phone() && current.length ? current[0].id : null;
   drawJob();
@@ -562,13 +546,15 @@ for (const [id, map] of [["as-list", false], ["as-map", true]]) $(id).onclick = 
 $("show-trend").onclick = () => { $("trend").showModal(); drawTrend(); };
 $("show-help").onclick = () => $("help").showModal();
 for (const d of document.querySelectorAll("dialog")) d.onclick = e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); };
-$("key").append(...TIERS.slice(0, 3).map(t => el("span", {}, dot(t), t.name)));
+$("key").append(...[DATED, PERMIT].map(t => el("span", {}, dot(t), t.name)));
 $("help-list").append(...[
-  `These sites got a Buffalo building permit in the last ${D.windowDays} days.`,
-  "The order comes from set rules, such as job type and cost. It is a guide, not a promise.",
-  "Toilet counts and dates are estimates. Dark icons are the low guess and faint icons are the high guess.",
+  "Everything here comes from official public records. Nothing is scored or estimated.",
+  `Orange sites are listed as active by New York State, with construction dates filed by the owner. Plans can change.`,
+  `Teal sites got a City of Buffalo permit in the last ${D.windowDays} days. They are listed by the cost on the permit.`,
+  "No public record says how many toilets a site needs. Ask how many workers will be there.",
+  "The federal minimum (OSHA 1926.51) is 1 toilet for up to 20 workers. Above that, it is 1 toilet and 1 urinal per 40 workers, or per 50 at sites with 200 or more.",
   D.homeownersIncluded ? `${D.homeowners} sites may belong to private homeowners. Their names are hidden.` : `${D.homeowners} sites that may belong to private homeowners are left out.`,
-  `City records were last downloaded ${date(day(D.updated))}.`,
+  `Records were last downloaded ${date(day(D.updated))}.`,
 ].map(t => el("li", { textContent: t })));
 let timer;
 addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => { if (!phone() && state.picked === null) update(); else fit(areas[$("hood").value]?.box || cityBox); if ($("trend").open) drawTrend(); }, 150); });
