@@ -1,12 +1,10 @@
-# Buffalo permit leads
+# Buffalo job sites
 
-Downloads City of Buffalo building permits, finds job sites likely to need portable toilets, and writes a ranked lead list.
+Finds Buffalo building sites likely to need portable toilets and shows you who to call first. It uses free public permit data from the City of Buffalo.
 
-Scores come from fixed rules, not a trained forecast. Rental dates and unit counts are **estimates**. Neither has been tested against real rental orders yet.
+## Set up once
 
-## Setup
-
-You need Python 3.12 or newer. Run these from the project folder:
+You need Python 3.12 or newer.
 
 ```bash
 python3.12 -m venv .venv
@@ -16,89 +14,71 @@ python3.12 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-No API key is needed. If the city's API slows you down, get a free Socrata app token and set it as the `SOCRATA_APP_TOKEN` environment variable. Don't put it in any file here.
+## Get your leads
 
-## The three commands
-
-**1. Download permits** into `permits.db`:
+**1. Download the latest permits.** The first time takes 2 to 3 minutes, then seconds.
 
 ```bash
 .venv/bin/python fetch.py
 ```
 
-The first run downloads the full history (about 280,000 permits, 2 to 3 minutes, 110 MB). Later runs take seconds and re-pull permits issued in the 60 days before your last run. Run `fetch.py --full` about once a month to catch edits to older permits.
-
-**2. See the top leads** in the terminal, with reasons:
-
-```bash
-.venv/bin/python score.py --top 25
-```
-
-**3. Write the reports**, `leads.csv` and `report.html`:
+**2. Make the report.**
 
 ```bash
 .venv/bin/python report.py
 ```
 
-`report.py` does its own scoring, so for a routine update you only need commands 1 and 3. Open `report.html` in any browser; it works offline except for the "Street map" links. It opens on scores of 20 or more, while the CSV has every lead.
+**3. Open `report.html`** in your browser. Pick a job to see who to call, how many toilets it may need, and why. The full list is also in `leads.csv` for Excel.
 
-Possible private homeowners are left out. `report.py --include-homeowners` lists those sites, marked and without names.
+To see the top leads and their points in the terminal instead:
 
-## Changing the scoring
+```bash
+.venv/bin/python score.py --top 25
+```
 
-Edit `config.yaml`, then run command 2 or 3 again. No code changes or new download needed.
+Once a month, run `fetch.py --full` to catch changes to older permits.
+
+## Change the scoring
+
+Edit `config.yaml`, then make the report again.
 
 | To change | Edit |
 |---|---|
-| Points for each kind of job, and the words that identify it | `job_types` |
-| Points for value, housing units and recent permits | `value_boost`, `units_added_boost`, `recency_boost` |
-| Words that add points | `word_boost` |
-| Words that remove points | `penalties` |
-| Words to ignore, such as "foundation to remain" | `ignore_phrases` |
-| Penalty for work on existing houses | `occupied_home_penalty` |
-| Points for several permits at one address | `other_permits_boost` |
-| Points for big older projects that are still active | `older_project` |
-| How homeowners are recognised | `homeowner` |
-| Rental length and unit guesses | `rental_estimate` |
-| How many days of permits to score | `window_days` |
+| Points for each kind of job | `job_types` (first match wins) |
+| Points for cost, new homes and recent permits | `value_boost`, `units_added_boost`, `recency_boost` |
+| Words that add or remove points | `word_boost`, `penalties`, `ignore_phrases` |
+| Points for busy addresses and big older projects | `other_permits_boost`, `older_project` |
+| Work on existing houses | `occupied_home_penalty` |
+| How homeowners are spotted | `homeowner` |
+| Toilet counts and dates | `rental_estimate` |
+| How far back to look | `window_days` |
 
-- `job_types` is checked from top to bottom and the first match wins, so order matters.
-- Final scores are limited to 0 to 100.
-- Some tests check the rules in `config.yaml`, so a large change can make a test fail without anything being broken.
+The report groups scores as Call first (60+), Worth a call (40+), Maybe (20+) and Unlikely.
 
-## What to know about the data
+## Good to know
 
-Counts were checked on 2026-12-28.
-
-- **New buildings have no permit type of their own.** The city last used NEW COM in 2010 and NEW RESI in 2014. New buildings are found from the descriptions of GC and REP-PLANS permits, so some will be missed or mislabelled.
-- **Demolition permits appear only after the work is finished**, so they score low.
-- **Pending permits are not included.**
-- **Project value can cover the whole project** and repeat across permits. Each lead uses the highest value at the address, never the sum.
-- **Values can be missing or placeholders** such as $1, mostly on older permits.
-- **Older big projects may already have a toilet supplier.** They are listed because new permits are still being issued there.
-- **The homeowner check is a guess** based on licence, name and property type. It can miss homeowners or leave out a small contractor.
-- **Removed permits stay in your copy.** `fetch.py` reports them and never deletes them.
-
-### Contractor contacts
-
-Business names and phone numbers come from the city's [Licensed Contractors](https://data.buffalony.gov/d/264u-ukjs) list, matched on licence number. About 97% of recent permits with a licence number matched. The list covers active licences only, has no email or street addresses, and some entries have no phone number.
+- **Scores are rules, not a forecast.** Toilet counts and dates are estimates. None of it has been tested against real rentals yet.
+- **New buildings are found by their description**, because the city stopped using its new-building permit types. Some will be missed.
+- **Demolitions rank low.** The city lists them only after the work is done.
+- **Pending permits aren't included.**
+- **A permit's cost can cover the whole project**, so each site uses its highest value, never the total.
+- **Likely homeowners are left out.** This is a guess based on licence, name and property type. `report.py --include-homeowners` adds the sites without names.
+- **Phone numbers come from the city's [contractor list](https://data.buffalony.gov/d/264u-ukjs).** Some contractors have none.
+- **Removed permits stay in your copy.** `fetch.py` tells you about them.
+- **Slow downloads?** Set a free Socrata app token as `SOCRATA_APP_TOKEN`. Don't save it in this folder.
 
 ## Terms of use
 
-This is a summary of what was found, not legal advice.
+Not legal advice.
 
-- The [Permits](https://data.buffalony.gov/d/9p2d-f3yt), [Licensed Contractors](https://data.buffalony.gov/d/264u-ukjs) and [Neighborhoods](https://data.buffalony.gov/d/ekfg-mtu8) datasets are marked "Public Domain U.S. Government". No limit on commercial use was found in the licence or notes of the two datasets that supply the leads.
-- The city gives no warranty that the data is accurate or complete, and says it is not the official record.
-- A draft of the city's open data policy describes no restrictions on reuse. It could not be confirmed as the adopted version.
-- **Still to check:** the portal links to [Socrata's terms of service](http://www.socrata.com/terms-of-service), which came back empty when checked. Read them in a browser before selling this commercially.
-- Rules on calls, texts and emails, such as Do Not Call, apply separately. This tool sends no messages.
-
-`leads.csv` and `report.html` contain names and phone numbers. Git ignores them, along with `permits.db`; share them with care.
+- The city marks the [permit](https://data.buffalony.gov/d/9p2d-f3yt), [contractor](https://data.buffalony.gov/d/264u-ukjs) and [neighborhood](https://data.buffalony.gov/d/ekfg-mtu8) data as public domain. No limit on commercial use was found in the permit or contractor data notes.
+- The city doesn't guarantee the data is accurate or official. A draft of its open data policy allows free reuse, but the final version wasn't confirmed.
+- **Still to check:** [Socrata's terms](http://www.socrata.com/terms-of-service) came back empty. Read them before selling this.
+- Do Not Call and similar rules still apply. This tool never contacts anyone.
+- The report and CSV contain names and phone numbers, so git ignores them.
 
 ## Tests
 
 ```bash
 .venv/bin/python -m pytest -q
 ```
-
-The tests use small made-up samples and need no internet connection.
