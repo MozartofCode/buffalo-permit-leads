@@ -24,9 +24,9 @@ CSV_COLUMNS = {
     "latitude": "latitude", "longitude": "longitude", "homeowner": "possible_homeowner",
 }
 HTML_FIELDS = [
-    "score", "address", "zip", "neighborhood", "job_label", "value", "issued", "contact",
-    "contact_person", "phone", "rental_window", "rental_units", "reasons", "description",
-    "permit_types", "latitude", "longitude",
+    "score", "address", "zip", "neighborhood", "job", "job_label", "value", "issued", "contact",
+    "contact_person", "phone", "rental_start", "rental_end", "units_low", "units_high", "reasons",
+    "description", "permit_types", "older_permit", "latitude", "longitude", "homeowner",
 ]
 
 

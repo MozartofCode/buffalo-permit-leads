@@ -4,367 +4,574 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title>Buffalo permit leads</title>
+<title>Buffalo job sites</title>
 <style>
 :root {
   color-scheme: light dark;
-  --page: #f9f9f9; --surface: #fff; --ink: #191919; --ink-2: #666; --grid: #e7e7e7; --axis: #c2c2c2;
-  --series: #257de0; --wash: #f1f5fa;
-  --s4: #0e3d7e; --s3: #257de0; --s2: #84b9f3; --s1: #c2c2c2; --area: #f1f1f1; --area-line: #cfcfcf;
+  --shell: #006d77; --shell-deep: #00545c; --on-shell: #fff;
+  --cone: #ff6b00; --mid: #00838f; --pale: #86c5ca; --faint: #b4bfc2;
+  --bg: #fff; --sunk: #edf4f5; --ink: #0c2a30; --soft: #4e676d; --line: #d3e0e2; --pick: #dcf0f1;
+  --land: #fff; --around: #dfeaec; --border: #b9cbce;
+  --sign: "DIN Alternate", Bahnschrift, "Roboto Condensed", "Arial Narrow", sans-serif;
+  --text: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --grid: #303030; --axis: #474747;
-    --series: #338ced; --wash: #20262d;
-    --s4: #cce3fd; --s3: #519ced; --s2: #1b64be; --s1: #5a5a5a; --area: #242424; --area-line: #3d3d3d;
+    --shell: #00626b; --shell-deep: #004c53; --cone: #ff8126; --mid: #35bcc8; --pale: #a9d3d7; --faint: #50666b;
+    --bg: #10272c; --sunk: #0a1c20; --ink: #e9f3f4; --soft: #a3babe; --line: #274248; --pick: #1a3e45;
+    --land: #17343a; --around: #0a1c20; --border: #33535a;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 1440px; margin: 0 auto; padding: 24px 20px 48px; }
-h1 { font-size: 24px; margin: 0 0 4px; }
-h2 { font-size: 15px; margin: 0; }
-p { margin: 0; }
-.muted, .note { color: var(--ink-2); }
-.note { font-size: 12.5px; }
-.intro { max-width: 80ch; }
-.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 20px 0 14px; }
-.filters label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
-select, button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 10px; min-height: 36px; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--text); }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+h1, h2, h3 { font-family: var(--sign); line-height: 1.15; }
+button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
-#count { margin-left: auto; padding: 8px 0; }
-.panels { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; margin-bottom: 14px; }
-.panel { background: var(--surface); border: 1px solid var(--grid); border-radius: 8px; padding: 14px 16px; min-width: 0; position: relative; }
-svg { display: block; width: 100%; }
-#map { height: 400px; margin-top: 8px; }
-#map .area { fill: var(--area); stroke: var(--area-line); vector-effect: non-scaling-stroke; cursor: pointer; }
-#map .area.on { stroke: var(--ink-2); stroke-width: 2; }
-#map circle { stroke: var(--surface); vector-effect: non-scaling-stroke; stroke-width: 1.5; cursor: pointer; }
-#map circle.on { stroke: var(--ink); stroke-width: 2.5; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12.5px; color: var(--ink-2); }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
-#chart { height: 330px; margin-top: 8px; }
-#chart text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
-.tip { position: absolute; z-index: 5; pointer-events: none; max-width: 260px; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 7px 10px; font-size: 12.5px; box-shadow: 0 2px 8px #0003; }
-.tip strong { display: block; font-size: 14px; }
-details summary { cursor: pointer; font-size: 12.5px; color: var(--ink-2); }
-.weeks { max-height: 220px; overflow: auto; margin-top: 6px; }
-.scroll { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--grid); }
-.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#leads { min-width: 1080px; }
-#leads th { padding: 0; }
-#leads th button { border: 0; background: none; width: 100%; text-align: left; font-weight: 600; padding: 8px 10px; white-space: nowrap; }
-#leads th.num button { text-align: right; }
-#leads tr.on { background: var(--wash); }
-#leads .job { min-width: 300px; max-width: 460px; }
-#leads .score { font-weight: 650; font-size: 16px; }
-#leads td p + p, #leads td details { margin-top: 3px; }
-#leads ul { margin: 4px 0; padding-left: 18px; font-size: 12.5px; }
-.link { border: 0; background: none; padding: 0; min-height: 0; text-align: left; font-weight: 600; text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 3px; }
 a { color: inherit; }
-.nowrap { white-space: nowrap; }
-#more { margin-top: 12px; }
-@media (max-width: 900px) { .panels { grid-template-columns: minmax(0, 1fr); } #count { margin-left: 0; width: 100%; } }
+:focus-visible { outline: 3px solid var(--cone); outline-offset: 2px; }
+
+.top { background: var(--shell); color: var(--on-shell); padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.top h1 { font-size: 26px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; flex: 1; }
+.controls input, .controls select { height: 44px; border: 0; border-radius: 6px; background: var(--bg); color: var(--ink); padding: 0 12px; min-width: 0; }
+.controls input { flex: 1 1 200px; max-width: 320px; }
+.controls input::placeholder { color: var(--soft); opacity: 1; }
+.links { display: flex; gap: 4px; }
+.links button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: none; font-weight: 600; }
+.links button:hover { background: var(--shell-deep); }
+.switch { display: none; }
+
+.board { display: grid; grid-template-columns: 390px 390px minmax(0, 1fr); }
+.list, .job { overflow-y: auto; }
+.list { border-right: 1px solid var(--line); }
+.list h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 9px; background: var(--sunk); padding: 10px 20px; font-size: 18px; }
+.list h2 span { margin-left: auto; color: var(--soft); }
+.dot { width: 13px; height: 13px; border-radius: 50%; flex: none; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; padding: 13px 20px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; content-visibility: auto; contain-intrinsic-height: 78px; }
+.row:hover { background: var(--sunk); }
+.row[aria-current=true] { background: var(--pick); }
+.row:focus-visible { outline-offset: -3px; }
+.row strong { font: 700 20px/1.2 var(--sign); }
+.row .worth { font: 700 18px/1.3 var(--sign); text-align: right; }
+.row small { font-size: 14.5px; color: var(--soft); }
+.row .units { justify-self: end; align-self: center; }
+.end { padding: 18px 20px 28px; }
+.plain { width: 100%; min-height: 48px; border: 2px solid var(--shell); border-radius: 6px; background: none; font-weight: 600; }
+.plain:hover { background: var(--pick); }
+
+.units { display: inline-flex; flex-wrap: wrap; gap: 2px; color: var(--mid); }
+.units svg { width: 10px; height: 17px; }
+.units .extra { opacity: .38; }
+
+.job { padding: 24px; }
+.job h2 { font-size: 34px; }
+.where { color: var(--soft); margin-top: 3px; }
+.what { margin-top: 14px; font-size: 19px; font-weight: 600; }
+.back { display: none; }
+.call { display: grid; place-items: center; min-height: 60px; margin-top: 20px; border-radius: 6px; background: var(--shell); color: var(--on-shell); font: 700 23px/1.2 var(--sign); text-decoration: none; }
+.call:hover { background: var(--shell-deep); }
+.nophone { margin-top: 20px; padding: 16px; border-radius: 6px; background: var(--sunk); font-weight: 600; }
+.who { margin-top: 10px; }
+.who b { display: block; }
+.who span { color: var(--soft); }
+.need { margin-top: 22px; padding: 16px 0; border: solid var(--line); border-width: 1px 0; }
+.need .units { margin-bottom: 8px; gap: 4px; }
+.need .units svg { width: 20px; height: 34px; }
+.need b { font: 700 21px/1.2 var(--sign); display: block; }
+.need p { color: var(--soft); }
+.why { margin-top: 18px; list-style: none; display: grid; gap: 7px; }
+.why li { padding-left: 24px; position: relative; }
+.why li::before { content: "+"; position: absolute; left: 3px; top: -1px; font: 700 20px/1.3 var(--sign); color: var(--mid); }
+.why li.watch::before { content: "!"; left: 6px; color: var(--cone); }
+.more { margin-top: 20px; }
+.more summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.more p { margin-top: 6px; overflow-wrap: anywhere; }
+.more .meta { color: var(--soft); }
+.go { display: inline-block; margin-top: 14px; padding: 6px 0; font-weight: 600; text-underline-offset: 4px; }
+
+.map { position: relative; background: var(--around); overflow: hidden; }
+.map svg.city { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+.city path { fill: var(--land); stroke: var(--border); vector-effect: non-scaling-stroke; }
+.city path.on { stroke: var(--ink); stroke-width: 2.5; }
+.city text { fill: var(--soft); font-family: var(--text); text-anchor: middle; pointer-events: none; }
+.city circle { stroke: var(--bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.city circle.on { stroke: var(--ink); stroke-width: 4; }
+.zoom { position: absolute; right: 14px; top: 14px; display: grid; gap: 6px; }
+.zoom button { width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); font: 700 24px/1 var(--sign); }
+.key { position: absolute; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px; border-radius: 6px; background: var(--bg); font-size: 14px; }
+.key span { display: flex; align-items: center; gap: 6px; }
+.tip { position: absolute; z-index: 5; pointer-events: none; padding: 7px 11px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 14.5px; white-space: nowrap; }
+.tip b { display: block; font: 700 17px/1.2 var(--sign); }
+
+dialog { width: min(780px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 24px; border: 0; border-radius: 10px; background: var(--bg); color: var(--ink); }
+dialog::backdrop { background: rgb(6 28 33 / .6); }
+dialog header { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 12px; }
+dialog h2 { font-size: 26px; }
+dialog header button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--sunk); font-weight: 600; }
+dialog ul { padding-left: 20px; display: grid; gap: 9px; max-width: 62ch; }
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; height: 300px; }
+.plot text { fill: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+.weeks { max-height: 200px; overflow: auto; }
+.weeks table { border-collapse: collapse; width: 100%; }
+.weeks td, .weeks th { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.weeks :is(td, th):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 801px) {
+  body { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+}
+@media (min-width: 801px) and (max-width: 1180px) {
+  .board { grid-template-columns: 340px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .controls input { flex-basis: 120px; }
+  .controls select { flex: 0 1 140px; }
+  .controls { flex-wrap: nowrap; }
+  .list { grid-row: 1 / 3; }
+  .map { grid-area: 1 / 2; }
+  .job { grid-area: 2 / 2; }
+}
+@media (max-width: 800px) {
+  .top { padding: 12px 16px; gap: 10px; }
+  .top h1 { flex: 1; font-size: 23px; }
+  .links button { padding: 0 9px; }
+  .controls, .switch { order: 1; }
+  .controls { flex-basis: 100%; }
+  .controls input { flex-basis: 100%; max-width: none; }
+  .controls select { flex: 1 1 0; }
+  .switch { display: flex; flex-basis: 100%; border-radius: 6px; overflow: hidden; }
+  .switch button { flex: 1; min-height: 44px; border: 0; background: var(--shell-deep); color: var(--on-shell); font-weight: 600; }
+  .switch button[aria-pressed=true] { background: var(--bg); color: var(--ink); }
+  .board { display: block; }
+  .list { border: 0; overflow: visible; }
+  .list h2, .row, .end { padding-left: 16px; padding-right: 16px; }
+  .map { display: none; height: calc(100dvh - 235px); min-height: 380px; }
+  .show-map .map { display: block; }
+  .show-map .list { display: none; }
+  .job { display: none; position: fixed; inset: 0; z-index: 10; background: var(--bg); padding: 0 16px 40px; }
+  .open .job { display: block; }
+  body:has(.open) { overflow: hidden; }
+  .back { display: block; position: sticky; top: 0; z-index: 1; width: calc(100% + 32px); margin: 0 -16px 18px; min-height: 52px; padding: 0 16px; border: 0; background: var(--shell); color: var(--on-shell); text-align: left; font-weight: 600; }
+}
 </style>
 </head>
 <body>
-<main>
-<h1>Buffalo permit leads</h1>
-<p class="intro muted" id="intro"></p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="toilet" viewBox="0 0 20 34">
+  <path fill="currentColor" d="M3 4 5 1h10l2 3h1v3H2V4zM3 8h14v24h2v2H1v-2h2z"/>
+  <path fill="none" stroke="var(--bg)" stroke-width="1.4" d="M6 11.5h8V31H6z"/><path fill="var(--bg)" d="M11 20h2v3h-2zM7.5 13.5h5V15h-5z"/>
+</symbol></svg>
 
-<div class="filters">
-  <label>Neighborhood <select id="hood"><option value="">All neighborhoods</option></select></label>
-  <label>Permit type <select id="type"><option value="">All permit types</option></select></label>
-  <label>Lead score <select id="min">
-    <option value="60">60 or more</option><option value="40">40 or more</option>
-    <option value="20" selected>20 or more</option><option value="0">All scores</option></select></label>
-  <button id="reset" type="button">Reset</button>
-  <p id="count" role="status"></p>
-</div>
+<header class="top">
+  <h1>Buffalo job sites</h1>
+  <div class="controls">
+    <input id="find" type="search" placeholder="Search" aria-label="Search by address or company">
+    <select id="hood" aria-label="Neighborhood"><option value="">All areas</option></select>
+    <select id="type" aria-label="Permit type"><option value="">All permits</option></select>
+    <select id="sort" aria-label="Sort by">
+      <option value="score">Best first</option><option value="value">Biggest first</option>
+      <option value="issued">Newest first</option><option value="address">By address</option></select>
+  </div>
+  <div class="links"><button type="button" id="show-trend">Trend</button><button type="button" id="show-help">Help</button></div>
+  <div class="switch"><button type="button" id="as-list" aria-pressed="true">List</button><button type="button" id="as-map" aria-pressed="false">Map</button></div>
+</header>
 
-<div class="panels">
-  <section class="panel" aria-labelledby="map-title">
-    <h2 id="map-title">Job sites</h2>
-    <p class="note">Select a dot to see its lead, or an area to filter by it.</p>
-    <svg id="map" role="group" aria-label="Map of job sites by neighborhood; the table lists the same sites"></svg>
-    <div class="legend"><span>Score</span>
-      <span><i style="background:var(--s4)"></i>60+</span><span><i style="background:var(--s3)"></i>40–59</span>
-      <span><i style="background:var(--s2)"></i>20–39</span><span><i style="background:var(--s1)"></i>Under 20</span></div>
+<main class="board" id="board">
+  <section class="list" id="list" aria-label="Job sites"></section>
+  <section class="job" id="job" aria-label="Selected job site" tabindex="-1"></section>
+  <section class="map" id="map" aria-label="Map">
+    <svg class="city" id="city" role="img" aria-label="Map of the listed job sites"></svg>
+    <div class="zoom"><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="out" aria-label="Zoom out">−</button></div>
+    <div class="key" id="key"></div>
   </section>
-  <section class="panel" aria-labelledby="chart-title">
-    <h2 id="chart-title">Permits issued per week, past two years</h2>
-    <p class="note" id="chart-note"></p>
-    <svg id="chart" tabindex="0" role="img" aria-describedby="chart-note"></svg>
-    <details><summary>Show weekly numbers as a table</summary><div class="weeks" tabindex="0"><table>
-      <thead><tr><th>Week starting</th><th class="num">Permits</th></tr></thead><tbody id="weeks"></tbody></table></div></details>
-  </section>
-</div>
-
-<section class="panel" aria-label="Leads">
-  <div class="scroll"><table id="leads"><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
-  <p id="empty" class="muted" hidden>No leads match these filters. Try a lower score or another area.</p>
-  <button id="more" type="button">Show more</button>
-</section>
 </main>
+
+<dialog id="trend" aria-labelledby="trend-title">
+  <header><div><h2 id="trend-title">Permits per week</h2><p id="trend-note"></p></div><button type="button" data-close>Close</button></header>
+  <div class="plot" id="plot"><svg id="chart" tabindex="0" role="img"></svg></div>
+  <details class="more"><summary>See the numbers</summary><div class="weeks" tabindex="0"><table>
+    <thead><tr><th>Week of</th><th>Permits</th></tr></thead><tbody id="weeks"></tbody></table></div></details>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <header><h2 id="help-title">How this works</h2><button type="button" data-close>Close</button></header>
+  <ul id="help-list"></ul>
+</dialog>
 
 <script type="application/json" id="data">__REPORT_DATA__</script>
 <script>
 "use strict";
 const D = JSON.parse(document.getElementById("data").textContent);
 const $ = id => document.getElementById(id);
-const PAGE = 100;
-const state = { sort: "score", dir: -1, limit: PAGE, picked: null };
+const TIERS = [
+  { min: 60, name: "Call first", color: "--cone", size: 8 },
+  { min: 40, name: "Worth a call", color: "--mid", size: 7 },
+  { min: 20, name: "Maybe", color: "--pale", size: 6 },
+  { min: 0, name: "Unlikely", color: "--faint", size: 4 },
+];
+const JOBS = {
+  new_building: "New building", conversion: "Building conversion", addition: "Addition", large_project: "Large project",
+  site_work: "Paving or site work", exterior: "Roof or exterior", interior: "Interior work", general: "Construction or repair",
+  pool_or_garage: "Pool, garage or shed", trade: "Electric, plumbing or heating", demolition: "Demolition", minor: "Small permit",
+};
+const PERMITS = {
+  GC: "General construction", REPAIR: "Repair", "REP-PLANS": "Repair with plans", INTBLDOUT: "Interior build-out",
+  TEAROUT: "Interior tear-out", FENDRIVE: "Fence or driveway", GARSHED: "Garage or shed", "SWIM POOL": "Swimming pool",
+  PARKINGLOT: "Parking lot", TOWERSATT: "Antenna or tower", OUTDORCAFE: "Outdoor cafe", USE: "Property use",
+};
+const phone = () => matchMedia("(max-width: 800px)").matches;
+const state = { low: false, picked: null };
+
+// ---- Words
 const fmt = n => n.toLocaleString("en-US");
-const money = v => v >= 1e6 ? "$" + (v / 1e6).toFixed(1).replace(".0", "") + "M" : "$" + fmt(Math.round(v));
+const money = v => v > 1 ? v >= 1e6 ? "$" + (v / 1e6).toFixed(1).replace(".0", "") + "M" : v >= 1000 ? "$" + Math.round(v / 1000) + "K" : "$" + Math.round(v) : "";
 const day = s => new Date(s + "T00:00:00Z");
-const niceDate = d => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const date = (d, o = { month: "short", day: "numeric", year: "numeric" }) => d.toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
+const range = (a, b) => a === b ? String(a) : `${a} to ${b}`;
+const plural = (n, word) => `${n} ${word}${String(n) === "1" ? "" : "s"}`;
+// City records are in capitals. Make them readable, but leave initials alone.
+const KEEP = /^(LLC|LLP|PLLC|LP|II|III|IV|WNY|HVAC|USA|NY|DBA|UDN|YMCA|DWC|EG)$/;
+function proper(text) {
+  if (/[a-z]/.test(text)) return text;
+  return text.replace(/[A-Z']+/g, w => KEEP.test(w) || (w.length > 1 && w.length < 5 && !/[AEIOUY]/.test(w) && !/^(ST|MR|MRS|DR|MD|JR|SR)$/.test(w))
+    ? w : (w[0] + w.slice(1).toLowerCase()).replace(/^Mc([a-z])/, (_, c) => "Mc" + c.toUpperCase()).replace(/^O'([a-z])/, (_, c) => "O'" + c.toUpperCase()))
+    .replace(/ (Of|And|The|For)(?= )/g, s => s.toLowerCase());
+}
+const isPerson = name => /^[A-Za-z.' -]+$/.test(name) && name.trim().split(/\s+/).length <= 4
+  && !/\b(LLC|INC|CO|CORP|COMPAN(Y|IES)|CONSTRUCTION\w*|CONTRACT\w*|SERVICES?|GROUP|ROOF\w*|ELECTRIC\w*|PLUMBING|HEATING|BUILD\w*|DEVEL\w*|MANAGEMENT|PROPERT\w*|OUTLET|HOMES?)\b/i.test(name);
+const tier = l => TIERS.find(t => l.score >= t.min);
+const jobName = l => JOBS[l.job] || l.job_label;
+const permitName = t => PERMITS[t] || t[0] + t.slice(1).toLowerCase();
 
 // City text only ever enters the page through textContent.
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) k in node ? node[k] = v : node.setAttribute(k, v);
-  node.append(...children.filter(c => c !== null && c !== ""));
+  node.append(...children.filter(c => c !== null && c !== undefined && c !== ""));
   return node;
 }
-function svg(tag, attrs) {
+function svg(tag, attrs = {}) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   return node;
 }
-const tip = el("div", { className: "tip", hidden: true });
-function showTip(panel, x, y, strong, ...lines) {
-  tip.replaceChildren(el("strong", { textContent: strong }), ...lines.map(t => el("div", { textContent: t })));
-  panel.append(tip);
-  tip.hidden = false;
-  tip.style.left = Math.max(4, Math.min(x + 12, panel.clientWidth - tip.offsetWidth - 4)) + "px";
-  tip.style.top = Math.max(4, y - tip.offsetHeight - 10) + "px";
+const dot = t => el("i", { className: "dot", style: `background:var(${t.color})` });
+function toilets(l) {
+  const box = el("span", { className: "units", role: "img", "aria-label": `Estimate: ${plural(range(l.units_low, l.units_high), "toilet")}`, title: `Estimate: ${plural(range(l.units_low, l.units_high), "toilet")}` });
+  for (let i = 0; i < l.units_high; i++) {
+    const icon = svg("svg", { "aria-hidden": "true", class: i < l.units_low ? "" : "extra" });
+    icon.append(svg("use", { href: "#toilet" }));
+    box.append(icon);
+  }
+  return box;
 }
-const hideTip = () => { tip.hidden = true; };
 
 // ---- Filters
-D.leads.forEach((lead, i) => { lead.id = i; });
-const hoods = new Set(D.leads.map(l => l.neighborhood).filter(Boolean)), types = new Set();
-D.leads.forEach(l => l.permit_types.forEach(t => types.add(t)));
+D.leads.forEach((l, i) => { l.id = i; l.find = `${l.address} ${l.contact} ${l.contact_person}`.toLowerCase(); });
+const hoods = new Set(), types = new Set();
+D.leads.forEach(l => { if (l.neighborhood) hoods.add(l.neighborhood); l.permit_types.forEach(t => types.add(t)); });
 D.weekly.counts.forEach(([, h, t]) => { hoods.add(h); types.add(t); });
-for (const [id, values] of [["hood", hoods], ["type", types]])
-  [...values].sort().forEach(v => $(id).append(el("option", { value: v, textContent: v })));
+hoods.delete("Unknown"); hoods.delete("UNKNOWN");
+[...hoods].sort().forEach(h => $("hood").append(el("option", { value: h, textContent: h })));
+[...types].sort((a, b) => permitName(a).localeCompare(permitName(b))).forEach(t => $("type").append(el("option", { value: t, textContent: permitName(t) })));
 
-const matches = () => D.leads.filter(l => l.score >= +$("min").value
-  && (!$("hood").value || (l.neighborhood || "Unknown") === $("hood").value)
-  && (!$("type").value || l.permit_types.includes($("type").value)));
+let current = [], hiddenLow = 0;
+function select() {
+  const words = $("find").value.trim().toLowerCase(), hood = $("hood").value, type = $("type").value, by = $("sort").value;
+  const all = D.leads.filter(l => (!words || l.find.includes(words)) && (!hood || l.neighborhood === hood) && (!type || l.permit_types.includes(type)));
+  // A search looks through every lead, so nobody misses a small job they typed in.
+  current = state.low || words ? all : all.filter(l => l.score >= 20);
+  hiddenLow = all.length - current.length;
+  const order = { score: (a, b) => a.id - b.id, value: (a, b) => b.value - a.value, issued: (a, b) => b.issued.localeCompare(a.issued),
+    address: (a, b) => a.address.localeCompare(b.address, "en", { numeric: true }) }[by];
+  current.sort((a, b) => order(a, b) || a.id - b.id);
+}
 
-// ---- Table
-const columns = [
-  ["score", "Score", "num"], ["address", "Address"], ["job_label", "Project"], ["value", "Value", "num"],
-  ["issued", "Issued"], ["contact", "Contact"], ["rental_window", "Rental (estimate)"], ["permit_types", "Permits"],
-];
-for (const [key, label, cls] of columns) {
-  const button = el("button", { type: "button" });
-  button.onclick = () => {
-    state.dir = state.sort === key ? -state.dir : ["score", "value", "issued"].includes(key) ? -1 : 1;
-    state.sort = key; state.limit = PAGE; drawTable();
-  };
-  $("head").append(el("th", { scope: "col", className: cls || "", "data-key": key, "data-label": label }, button));
-}
-function sorted(leads) {
-  const k = state.sort, get = l => Array.isArray(l[k]) ? l[k].join() : l[k];
-  return [...leads].sort((a, b) => {
-    const x = get(a), y = get(b);
-    if ((x === "") !== (y === "")) return x === "" ? 1 : -1;
-    const order = typeof x === "number" ? x - y : x.localeCompare(y, "en", { numeric: true });
-    return order * state.dir || a.id - b.id;
-  });
-}
+// ---- List
 function row(l) {
-  const address = el("button", { type: "button", className: "link", textContent: l.address });
-  address.onclick = () => pick(l.id, false);
-  const where = [l.neighborhood, l.zip].filter(Boolean).join(", ");
-  const street = l.latitude && l.longitude ? el("a", {
-    href: `https://www.openstreetmap.org/?mlat=${+l.latitude}&mlon=${+l.longitude}#map=18/${+l.latitude}/${+l.longitude}`,
-    target: "_blank", rel: "noopener noreferrer", textContent: "Street map" }) : null;
-  return el("tr", { id: "lead-" + l.id, className: l.id === state.picked ? "on" : "" },
-    el("td", { className: "num score", textContent: l.score }),
-    el("td", {}, address, el("p", { className: "note", textContent: where }), el("p", { className: "note" }, street || "")),
-    el("td", { className: "job" }, el("p", { textContent: l.job_label }),
-      el("p", { className: "note", textContent: l.description.length > 160 ? l.description.slice(0, 159) + "…" : l.description }),
-      el("details", {}, el("summary", { textContent: "Why this score" }),
-        el("ul", {}, ...l.reasons.map(r => el("li", { textContent: r }))),
-        l.description.length > 160 ? el("p", { className: "note", textContent: l.description }) : "")),
-    el("td", { className: "num", textContent: l.value > 1 ? money(l.value) : "Not given" }),
-    el("td", { className: "nowrap", textContent: niceDate(day(l.issued)) }),
-    el("td", {}, el("p", { textContent: l.contact || "Not listed" }),
-      l.contact_person && l.contact_person !== l.contact ? el("p", { className: "note", textContent: l.contact_person }) : "",
-      el("p", { className: "note nowrap", textContent: l.phone || "No phone listed" })),
-    el("td", {}, el("p", { textContent: l.rental_units }), el("p", { className: "note", textContent: l.rental_window })),
-    el("td", { className: "note", textContent: l.permit_types.join(", ") }));
+  const b = el("button", { type: "button", className: "row", id: "row-" + l.id },
+    el("strong", { textContent: proper(l.address) }), el("span", { className: "worth", textContent: money(l.value) }),
+    el("small", { textContent: jobName(l) }), toilets(l));
+  b.setAttribute("aria-current", l.id === state.picked);
+  b.onclick = () => pick(l.id);
+  return b;
 }
-let current = [];
-function drawTable() {
-  for (const th of $("head").children) {
-    const on = th.dataset.key === state.sort;
-    th.setAttribute("aria-sort", on ? (state.dir > 0 ? "ascending" : "descending") : "none");
-    th.firstChild.textContent = th.dataset.label + (on ? (state.dir > 0 ? " ↑" : " ↓") : "");
+function drawList() {
+  const nodes = [], grouped = $("sort").value === "score";
+  const heading = (name, n, t) => nodes.push(el("h2", {}, t ? dot(t) : "", name, el("span", { textContent: fmt(n) })));
+  if (!grouped && current.length) heading("Job sites", current.length);
+  let last = null;
+  for (const l of current) {
+    const t = tier(l);
+    if (grouped && t !== last) { heading(t.name, current.filter(x => tier(x) === t).length, t); last = t; }
+    nodes.push(row(l));
   }
-  const list = sorted(current);
-  $("rows").replaceChildren(...list.slice(0, state.limit).map(row));
-  $("more").hidden = list.length <= state.limit;
-  $("more").textContent = `Show ${Math.min(PAGE, list.length - state.limit)} more of ${fmt(list.length - state.limit)} left`;
-  $("empty").hidden = list.length > 0;
+  const end = el("div", { className: "end" });
+  if (!current.length) end.append(el("p", { textContent: hiddenLow ? "Only small jobs match." : "Nothing matches." }));
+  if (hiddenLow) {
+    const b = el("button", { type: "button", className: "plain", textContent: `Show ${plural(fmt(hiddenLow), "smaller job")}` });
+    b.onclick = () => { state.low = true; update(false); };
+    end.append(b);
+  } else if (!current.length) {
+    const b = el("button", { type: "button", className: "plain", textContent: "Clear search and filters" });
+    b.onclick = () => { $("find").value = $("hood").value = $("type").value = ""; update(); };
+    end.append(b);
+  }
+  if (end.childNodes.length) nodes.push(end);
+  $("list").replaceChildren(...nodes);
 }
-$("more").onclick = () => { state.limit += PAGE; drawTable(); };
+
+// ---- Selected job
+function reasons(l) {
+  const good = [], watch = [];
+  if (l.older_permit) watch.push("Work may have started. Ask who supplies their toilets.");
+  for (const raw of l.reasons) {
+    const text = raw.replace(/ \([+-]\d+\)$/, "");
+    let m;
+    if ((m = text.match(/^Adds (\d+) housing/))) good.push(`${plural(m[1], "new home")}`);
+    else if ((m = text.match(/^Issued (\d+) day/))) good.push(m[1] === "0" ? "Permit issued today" : `Permit is ${plural(m[1], "day")} old`);
+    else if ((m = text.match(/^(\d+) other recent/))) good.push(`${plural(m[1], "other recent permit")} here`);
+    else if (text.startsWith("Existing house")) watch.push("Existing house. Crews may use its bathroom.");
+    else if (text.startsWith("Description suggests")) watch.push(text.replace("Description suggests ", "May be "));
+  }
+  if (l.rental_end < D.made) watch.push("This job may be finished.");
+  return el("ul", { className: "why" }, ...good.map(t => el("li", { textContent: t })), ...watch.map(t => el("li", { className: "watch", textContent: t })));
+}
+function drawJob() {
+  const l = D.leads[state.picked];
+  if (!l) return $("job").replaceChildren();
+  const back = el("button", { type: "button", className: "back", textContent: "Back" });
+  back.onclick = () => { closeSheet(); if (pushed) { pushed = false; history.back(); } };
+  const digits = l.phone.replace(/\D/g, ""), number = digits.length === 10 ? digits.replace(/(...)(...)(....)/, "($1) $2-$3") : l.phone;
+  const person = l.contact_person && l.contact_person !== l.contact ? l.contact_person : "";
+  const month = { month: "short", year: "numeric" }, from = date(day(l.rental_start), month), to = date(day(l.rental_end), month);
+  const text = /[a-z]/.test(l.description) ? l.description : l.description.toLowerCase().replace(/(^|[.!?]\s+)([a-z])/g, (_, a, b) => a + b.toUpperCase());
+  $("job").replaceChildren(back,
+    el("h2", { textContent: proper(l.address) }),
+    el("p", { className: "where", textContent: [l.neighborhood, l.zip].filter(Boolean).join(", ") }),
+    el("p", { className: "what", textContent: [jobName(l), money(l.value)].filter(Boolean).join(", ") }),
+    digits.length >= 10 ? el("a", { className: "call", href: "tel:+" + (digits.length === 10 ? "1" : "") + digits, textContent: "Call " + number })
+      : el("p", { className: "nophone", textContent: "No phone in city records" }),
+    el("p", { className: "who" }, el("b", { textContent: proper(l.contact) || "No company listed" }),
+      person ? el("span", { textContent: (isPerson(person) ? "Ask for " : "Permit filed by ") + proper(person) }) : ""),
+    el("div", { className: "need" }, toilets(l), el("b", { textContent: plural(range(l.units_low, l.units_high), "toilet") }),
+      el("p", { textContent: `${from === to ? from : from + " to " + to} (estimate)` })),
+    reasons(l),
+    el("details", { className: "more" }, el("summary", { textContent: "Permit details" }),
+      text ? el("p", { textContent: text }) : "",
+      el("p", { className: "meta", textContent: `Issued ${date(day(l.issued))}. ${[...new Set(l.permit_types.map(permitName))].join(", ")}. Score ${l.score} of 100.` })),
+    l.latitude && l.longitude ? el("a", { className: "go", href: `https://www.google.com/maps/dir/?api=1&destination=${+l.latitude},${+l.longitude}`,
+      target: "_blank", rel: "noopener noreferrer", textContent: "Get directions" }) : "");
+  $("job").scrollTop = 0;
+}
+function pick(id, { open = true } = {}) {
+  const old = $("row-" + state.picked);
+  if (old) old.setAttribute("aria-current", "false");
+  state.picked = id;
+  const now = $("row-" + id);
+  if (now) { now.setAttribute("aria-current", "true"); if (open && !phone()) now.scrollIntoView({ block: "nearest" }); }
+  drawJob(); drawDots();
+  if (open && phone()) openSheet();
+}
+// On a phone the job fills the screen, and the phone's own Back button closes it.
+let pushed = false;
+function openSheet() {
+  $("board").classList.add("open");
+  try { if (!pushed) history.pushState(null, ""); pushed = true; } catch { /* the page's own Back button still works */ }
+  $("job").focus();
+}
+function closeSheet() {
+  if (!$("board").classList.contains("open")) return;
+  $("board").classList.remove("open");
+  $("row-" + state.picked)?.focus({ preventScroll: true });
+}
+addEventListener("popstate", () => { pushed = false; closeSheet();
+  setTimeout(() => $("row-" + state.picked)?.focus({ preventScroll: true }));   // going back clears the focus
+});
+addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
 
 // ---- Map
-const MAP = $("map"), SHRINK = Math.cos(42.9 * Math.PI / 180), SCALE = 10000;
+const CITY = $("city"), SHRINK = Math.cos(42.9 * Math.PI / 180), SCALE = 10000;
 const project = (lon, lat) => [(+lon + 78.95) * SHRINK * SCALE, (43 - lat) * SCALE];
-const areas = {};
+const areas = {}, names = svg("g"), dots = svg("g");
 for (const [name, rings] of Object.entries(D.areas)) {
   const points = rings.map(r => r.map(([x, y]) => project(x, y)));
   const flat = points.flat(), xs = flat.map(p => p[0]), ys = flat.map(p => p[1]);
-  const path = svg("path", { class: "area", "fill-rule": "evenodd",
-    d: points.map(r => "M" + r.map(p => p.map(n => n.toFixed(1)).join(" ")).join("L") + "Z").join("") });
-  path.append(svg("title", {}));
-  path.firstChild.textContent = name;
-  path.onclick = () => { $("hood").value = $("hood").value === name ? "" : name; update(); };
-  areas[name] = { path, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
-  MAP.append(path);
+  const path = svg("path", { "fill-rule": "evenodd", d: points.map(r => "M" + r.map(p => p.map(n => n.toFixed(1)).join(" ")).join("L") + "Z").join("") });
+  let area = 0, cx = 0, cy = 0;
+  const main = points.reduce((a, b) => b.length > a.length ? b : a);
+  main.forEach(([x, y], i) => { const [u, v] = main[(i + 1) % main.length], k = x * v - u * y; area += k; cx += (x + u) * k; cy += (y + v) * k; });
+  areas[name] = { path, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], middle: [cx / (3 * area), cy / (3 * area)] };
+  CITY.append(path);
 }
-const dots = svg("g", {});
-MAP.append(dots);
-const shade = s => s >= 60 ? "--s4" : s >= 40 ? "--s3" : s >= 20 ? "--s2" : "--s1";
+CITY.append(names, dots);
+let view = { x: 0, y: 0, w: 1 };
+const size = () => [CITY.clientWidth || 600, CITY.clientHeight || 600];
+const cityBox = [0, 1, 2, 3].map(i => Math[i < 2 ? "min" : "max"](...Object.values(areas).map(a => a.box[i])));
+function fit([x0, y0, x1, y1]) {
+  const [W, H] = size(), w = Math.max((x1 - x0) * 1.12, (y1 - y0) * 1.12 * W / H);
+  view = { w, x: (x0 + x1 - w) / 2, y: (y0 + y1 - w * H / W) / 2 };
+  drawMap();
+}
+function zoom(by, px, py) {
+  const [W, H] = size(), full = Math.max(cityBox[2] - cityBox[0], (cityBox[3] - cityBox[1]) * W / H) * 1.3;
+  const w = Math.min(full, Math.max(60, view.w * by));
+  view.x += (px ?? W / 2) * (view.w - w) / W; view.y += (py ?? H / 2) * (view.w - w) / W; view.w = w;
+  drawMap();
+}
 function drawMap() {
-  const chosen = areas[$("hood").value];
-  const boxes = chosen ? [chosen.box] : Object.values(areas).map(a => a.box);
-  const [x0, y0, x1, y1] = [0, 1, 2, 3].map(i => Math[i < 2 ? "min" : "max"](...boxes.map(b => b[i])));
-  const pad = Math.max(x1 - x0, y1 - y0) * 0.04, w = x1 - x0 + 2 * pad, h = y1 - y0 + 2 * pad;
-  MAP.setAttribute("viewBox", [x0 - pad, y0 - pad, w, h].join(" "));
-  const unit = Math.max(w / (MAP.clientWidth || 500), h / (MAP.clientHeight || 400));   // map units per pixel
-  for (const [name, a] of Object.entries(areas)) a.path.classList.toggle("on", name === $("hood").value);
-  dots.replaceChildren(...[...current].reverse().filter(l => l.latitude && l.longitude).map(l => {
-    const [cx, cy] = project(l.longitude, l.latitude);
-    const dot = svg("circle", { cx, cy, r: (l.score >= 40 ? 6 : l.score >= 20 ? 5 : 4) * unit,
-      style: `fill:var(${shade(l.score)})`, "data-id": l.id, class: l.id === state.picked ? "on" : "" });
-    return dot;
+  const [W, H] = size(), unit = view.w / W;
+  CITY.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.w * H / W}`);
+  const placed = [];
+  names.replaceChildren();
+  for (const [name, a] of Object.entries(areas)) {
+    a.path.classList.toggle("on", name === $("hood").value);
+    const [x, y] = a.middle, half = name.length * 3.3 * unit, tall = 9 * unit;
+    if (half * 2 > (a.box[2] - a.box[0]) * 1.05 || placed.some(p => Math.abs(p[0] - x) < p[2] + half && Math.abs(p[1] - y) < tall * 2)) continue;
+    placed.push([x, y, half]);
+    const t = svg("text", { x, y, "font-size": 12 * unit });
+    t.textContent = name;
+    names.append(t);
+  }
+  drawDots();
+}
+function drawDots() {
+  const unit = view.w / size()[0];
+  const order = current.filter(l => l.latitude && l.longitude).sort((a, b) => (a.id === state.picked) - (b.id === state.picked) || b.id - a.id);
+  dots.replaceChildren(...order.map(l => {
+    const [cx, cy] = project(l.longitude, l.latitude), t = tier(l), on = l.id === state.picked;
+    return svg("circle", { cx, cy, r: (t.size + (on ? 4 : 0)) * unit, style: `fill:var(${t.color})`, "data-id": l.id, class: on ? "on" : "" });
   }));
 }
-// The nearest dot within reach responds, so small dots are easy to hit.
-function nearest(event) {
-  let best = null, reach = 14;
-  for (const dot of dots.children) {
-    const b = dot.getBoundingClientRect();
-    const d = Math.hypot(b.x + b.width / 2 - event.clientX, b.y + b.height / 2 - event.clientY);
-    if (d <= reach) { best = dot; reach = d; }
+const tip = el("div", { className: "tip" });
+function showTip(box, x, y, strong, text) {
+  tip.replaceChildren(el("b", { textContent: strong }), text);
+  box.append(tip);
+  tip.style.left = Math.max(4, Math.min(x + 14, box.clientWidth - tip.offsetWidth - 4)) + "px";
+  tip.style.top = Math.max(4, y - tip.offsetHeight - 12) + "px";
+}
+const at = e => { const b = CITY.getBoundingClientRect(); return [e.clientX - b.x, e.clientY - b.y]; };
+function nearest(e, reach) {
+  const [px, py] = at(e), unit = view.w / size()[0];
+  let best = null;
+  for (const c of dots.children) {
+    const d = Math.hypot((c.getAttribute("cx") - view.x) / unit - px, (c.getAttribute("cy") - view.y) / unit - py);
+    if (d <= reach) { best = D.leads[c.dataset.id]; reach = d; }
   }
   return best;
 }
-MAP.addEventListener("pointermove", event => {
-  const dot = nearest(event);
-  MAP.style.cursor = dot ? "pointer" : "";
-  if (!dot) return hideTip();
-  const l = D.leads[dot.dataset.id], b = dot.getBoundingClientRect(), p = MAP.parentElement.getBoundingClientRect();
-  showTip(MAP.parentElement, b.x - p.x, b.y - p.y, `${l.score}  ${l.address}`, l.job_label, l.value > 1 ? money(l.value) : "Value not given");
-});
-MAP.addEventListener("pointerleave", hideTip);
-MAP.addEventListener("click", event => {
-  const dot = nearest(event);
-  if (dot) { event.stopPropagation(); hideTip(); pick(+dot.dataset.id, true); }
-}, true);
-function pick(id, scroll) {
-  state.picked = id;
-  if (scroll) state.limit = Math.max(state.limit, sorted(current).findIndex(l => l.id === id) + 1);
-  drawTable(); drawMap();
-  const chosen = dots.querySelector(`[data-id="${id}"]`);
-  if (chosen) dots.append(chosen);
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (scroll) $("lead-" + id).scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
-  else {
-    $("lead-" + id).querySelector(".link").focus({ preventScroll: true });
-    MAP.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+const fingers = new Map();
+let moved = 0;
+CITY.addEventListener("pointerdown", e => { if (!fingers.size) moved = 0; fingers.set(e.pointerId, at(e)); CITY.setPointerCapture(e.pointerId); });
+CITY.addEventListener("pointermove", e => {
+  const now = at(e), was = fingers.get(e.pointerId);
+  if (!was) {
+    const l = nearest(e, 14);
+    CITY.style.cursor = l ? "pointer" : "";
+    return l ? showTip($("map"), ...now, proper(l.address), [jobName(l), money(l.value)].filter(Boolean).join(", ")) : tip.remove();
   }
-}
+  tip.remove();
+  moved += Math.hypot(now[0] - was[0], now[1] - was[1]);
+  const other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];
+  fingers.set(e.pointerId, now);
+  if (moved < 5) return;
+  if (other) {
+    const gap = p => Math.max(1, Math.hypot(p[0] - other[0], p[1] - other[1]));
+    zoom(gap(was) / gap(now), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2);
+  } else {
+    const unit = view.w / size()[0];
+    view.x -= (now[0] - was[0]) * unit; view.y -= (now[1] - was[1]) * unit;
+    drawMap();
+  }
+});
+CITY.addEventListener("pointerup", e => {
+  if (fingers.has(e.pointerId) && moved < 5) { const l = nearest(e, 22); if (l) { tip.remove(); pick(l.id); } }
+  fingers.delete(e.pointerId);
+});
+CITY.addEventListener("pointercancel", e => fingers.delete(e.pointerId));
+CITY.addEventListener("pointerleave", () => tip.remove());
+CITY.addEventListener("wheel", e => { e.preventDefault(); tip.remove(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.006), ...at(e)); }, { passive: false });
+$("in").onclick = () => zoom(0.6);
+$("out").onclick = () => zoom(1 / 0.6);
 
-// ---- Weekly chart
+// ---- Trend
 const CHART = $("chart"), weekStart = i => new Date(day(D.weekly.start).getTime() + i * 7 * 864e5);
-let weekly = [], chartX = null, chartY = null, focusWeek = null;
-function drawChart() {
+let weekly = [], chartX, chartY, focusWeek = null;
+function drawTrend() {
+  const hood = $("hood").value, type = $("type").value;
   weekly = Array(D.weekly.weeks).fill(0);
-  for (const [w, h, t, n] of D.weekly.counts)
-    if ((!$("hood").value || h === $("hood").value) && (!$("type").value || t === $("type").value)) weekly[w] += n;
-  const last = weekly.length - 1, W = CHART.clientWidth || 700, H = CHART.clientHeight || 330;
-  const m = { l: 44, r: 16, t: 12, b: 28 }, peak = Math.max(1, ...weekly);
-  const rough = peak / 4, mag = 10 ** Math.floor(Math.log10(rough));
-  const step = Math.max(1, [1, 2, 5, 10].map(k => k * mag).find(s => s >= rough)), top = Math.ceil(peak / step) * step;
+  for (const [w, h, t, n] of D.weekly.counts) if ((!hood || h === hood) && (!type || t === type)) weekly[w] += n;
+  const last = weekly.length - 1, W = CHART.clientWidth || 700, H = 300, m = { l: 40, r: 12, t: 12, b: 28 };
+  const peak = Math.max(1, ...weekly), mag = 10 ** Math.floor(Math.log10(peak / 4));
+  const step = Math.max(1, [1, 2, 5, 10].map(k => k * mag).find(s => s >= peak / 4)), top = Math.ceil(peak / step) * step;
   chartX = i => m.l + i * (W - m.l - m.r) / last;
   chartY = v => H - m.b - v * (H - m.t - m.b) / top;
   CHART.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const parts = [], text = (x, y, s, anchor) => { const t = svg("text", { x, y, "text-anchor": anchor }); t.textContent = s; parts.push(t); };
   for (let v = 0; v <= top; v += step) {
-    parts.push(svg("line", { x1: m.l, x2: W - m.r, y1: chartY(v), y2: chartY(v), stroke: v ? "var(--grid)" : "var(--axis)" }));
+    parts.push(svg("line", { x1: m.l, x2: W - m.r, y1: chartY(v), y2: chartY(v), stroke: v ? "var(--line)" : "var(--border)" }));
     text(m.l - 8, chartY(v) + 4, fmt(v), "end");
   }
-  const every = W < 520 ? 6 : 3;
   let previous = null;
   weekly.forEach((_, i) => {
     const d = weekStart(i), month = d.getUTCFullYear() * 12 + d.getUTCMonth();
-    if (month !== previous && previous !== null && month % every === 0 && chartX(i) < W - 40)
-      text(chartX(i), H - 8, d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }), "middle");
+    if (previous !== null && month !== previous && month % (W < 520 ? 6 : 3) === 0 && chartX(i) < W - 40) text(chartX(i), H - 8, date(d, { month: "short", year: "numeric" }), "middle");
     previous = month;
   });
-  // The current week is unfinished, so it is a dashed line to a hollow dot.
-  const line = weekly.slice(0, last).map((v, i) => `${chartX(i).toFixed(1)} ${chartY(v).toFixed(1)}`).join("L");
-  parts.push(svg("path", { d: `M${chartX(0)} ${chartY(0)}L${line}L${chartX(last - 1)} ${chartY(0)}Z`, fill: "var(--series)", opacity: .1 }));
-  parts.push(svg("path", { d: "M" + line, fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
-  parts.push(svg("line", { x1: chartX(last - 1), y1: chartY(weekly[last - 1]), x2: chartX(last), y2: chartY(weekly[last]), stroke: "var(--series)", "stroke-width": 2, "stroke-dasharray": "3 3" }));
-  parts.push(svg("circle", { cx: chartX(last), cy: chartY(weekly[last]), r: 4, fill: "var(--surface)", stroke: "var(--series)", "stroke-width": 2 }));
-  parts.push(svg("g", { id: "cross" }));
+  // The current week is unfinished, so it is dashed and ends in a hollow dot.
+  const stroke = { stroke: "var(--mid)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" };
+  parts.push(svg("path", { d: "M" + weekly.slice(0, last).map((v, i) => `${chartX(i).toFixed(1)} ${chartY(v).toFixed(1)}`).join("L"), fill: "none", ...stroke }));
+  parts.push(svg("line", { x1: chartX(last - 1), y1: chartY(weekly[last - 1]), x2: chartX(last), y2: chartY(weekly[last]), ...stroke, "stroke-dasharray": "2 5" }));
+  parts.push(svg("circle", { cx: chartX(last), cy: chartY(weekly[last]), r: 4, fill: "var(--bg)", ...stroke }), svg("g", { id: "cross" }));
   CHART.replaceChildren(...parts);
-  const scope = [$("type").value || "All permit types", $("hood").value || "all neighborhoods"].join(", ");
-  $("chart-note").textContent = `${scope}. Every permit counts here, whatever its lead score. The last point is an unfinished week, and recent weeks can rise as late entries arrive.`;
-  CHART.setAttribute("aria-label", `Line chart of weekly permits. ${scope}. Highest week: ${fmt(peak)}.`);
-  $("weeks").replaceChildren(...weekly.map((v, i) => el("tr", {},
-    el("td", { textContent: niceDate(weekStart(i)) + (i === last ? " (unfinished)" : "") }),
-    el("td", { className: "num", textContent: fmt(v) }))).reverse());
+  const scope = [type ? permitName(type) : "All permits", hood || "all areas"].join(", ");
+  $("trend-note").textContent = `${scope}. This week isn't finished.`;
+  CHART.setAttribute("aria-label", `Permits per week for two years. ${scope}. Highest week: ${fmt(peak)}.`);
+  $("weeks").replaceChildren(...weekly.map((v, i) => el("tr", {}, el("td", { textContent: date(weekStart(i)) }), el("td", { textContent: fmt(v) }))).reverse());
 }
 function showWeek(i) {
   focusWeek = Math.max(0, Math.min(weekly.length - 1, i));
   const x = chartX(focusWeek), y = chartY(weekly[focusWeek]);
-  $("cross").replaceChildren(svg("line", { x1: x, x2: x, y1: chartY(0), y2: 12, stroke: "var(--axis)" }),
-    svg("circle", { cx: x, cy: y, r: 5, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2 }));
-  const n = weekly[focusWeek];
-  const c = CHART.getBoundingClientRect(), p = CHART.parentElement.getBoundingClientRect();
-  showTip(CHART.parentElement, c.x - p.x + x, c.y - p.y + y,
-    `${fmt(n)} permit${n === 1 ? "" : "s"}`, "Week of " + niceDate(weekStart(focusWeek)) + (focusWeek === weekly.length - 1 ? " (unfinished)" : ""));
+  $("cross").replaceChildren(svg("line", { x1: x, x2: x, y1: chartY(0), y2: 12, stroke: "var(--soft)" }), svg("circle", { cx: x, cy: y, r: 5, fill: "var(--mid)", stroke: "var(--bg)", "stroke-width": 2 }));
+  showTip($("plot"), x, y, plural(fmt(weekly[focusWeek]), "permit"), "Week of " + date(weekStart(focusWeek)));
 }
-function leaveChart() { hideTip(); if ($("cross")) $("cross").replaceChildren(); }
-CHART.addEventListener("pointermove", e => {
-  const x = e.clientX - CHART.getBoundingClientRect().x;
-  showWeek(Math.round((x - chartX(0)) / (chartX(1) - chartX(0))));
-});
+const leaveChart = () => { tip.remove(); $("cross")?.replaceChildren(); };
+CHART.addEventListener("pointermove", e => showWeek(Math.round((e.clientX - CHART.getBoundingClientRect().x - chartX(0)) / (chartX(1) - chartX(0)))));
 CHART.addEventListener("pointerleave", leaveChart);
-CHART.addEventListener("focus", () => { if (CHART.matches(":focus-visible")) showWeek(focusWeek ?? weekly.length - 2); });
 CHART.addEventListener("blur", leaveChart);
+CHART.addEventListener("focus", () => { if (CHART.matches(":focus-visible")) showWeek(focusWeek ?? weekly.length - 2); });
 CHART.addEventListener("keydown", e => {
   const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (move) { e.preventDefault(); showWeek((focusWeek ?? weekly.length - 2) + move); }
 });
 
 // ---- Everything together
-function update() {
-  current = matches();
-  state.limit = PAGE;
-  hideTip();
-  $("count").textContent = `Showing ${fmt(current.length)} of ${fmt(D.leads.length)} leads`;
-  drawTable(); drawMap(); drawChart();
+function update(refit = true) {
+  select(); drawList();
+  if (refit || !current.some(l => l.id === state.picked)) state.picked = !phone() && current.length ? current[0].id : null;
+  drawJob();
+  $("row-" + state.picked)?.setAttribute("aria-current", "true");
+  if (refit) { $("list").scrollTop = 0; fit(areas[$("hood").value]?.box || cityBox); } else drawDots();
 }
-$("intro").textContent = `Job sites with permits issued in the ${D.windowDays} days before ${niceDate(day(D.made))}, ranked by how likely they are to need portable toilets. `
-  + "Scores follow fixed rules, not a trained forecast. Rental dates and unit counts are estimates. "
-  + `City data updated ${niceDate(day(D.updated))}. ${fmt(D.homeowners)} possible private homeowners are ${D.homeownersIncluded ? "included and marked" : "left out"}.`;
-["hood", "type", "min"].forEach(id => { $(id).onchange = update; });
-$("reset").onclick = () => { $("hood").value = $("type").value = ""; $("min").value = "20"; state.sort = "score"; state.dir = -1; state.picked = null; update(); };
+for (const id of ["hood", "type", "sort"]) $(id).onchange = () => update();
+$("find").oninput = () => update();
+for (const [id, map] of [["as-list", false], ["as-map", true]]) $(id).onclick = () => {
+  $("board").classList.toggle("show-map", map);
+  $("as-list").setAttribute("aria-pressed", !map); $("as-map").setAttribute("aria-pressed", map);
+  if (map) fit(areas[$("hood").value]?.box || cityBox);
+};
+$("show-trend").onclick = () => { $("trend").showModal(); drawTrend(); };
+$("show-help").onclick = () => $("help").showModal();
+for (const d of document.querySelectorAll("dialog")) d.onclick = e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); };
+$("key").append(...TIERS.slice(0, 3).map(t => el("span", {}, dot(t), t.name)));
+$("help-list").append(...[
+  `These sites got a Buffalo building permit in the last ${D.windowDays} days.`,
+  "The order comes from set rules, such as job type and cost. It is a guide, not a promise.",
+  "Toilet counts and dates are estimates. Dark icons are the low guess and faint icons are the high guess.",
+  D.homeownersIncluded ? `${D.homeowners} sites may belong to private homeowners. Their names are hidden.` : `${D.homeowners} sites that may belong to private homeowners are left out.`,
+  `City records were last downloaded ${date(day(D.updated))}.`,
+].map(t => el("li", { textContent: t })));
 let timer;
-addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => { drawMap(); drawChart(); }, 120); });
+addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => { if (!phone() && state.picked === null) update(); else fit(areas[$("hood").value]?.box || cityBox); if ($("trend").open) drawTrend(); }, 150); });
 update();
 </script>
 </body>
