@@ -61,7 +61,14 @@ def test_window_and_expiry(leads_for):
 
 def test_nothing_is_scored_or_estimated(leads_for):
     [lead] = leads_for(permit())
-    assert not [k for k in lead if any(w in k for w in ("score", "rental", "estimate", "reason", "units_low"))]
+    assert not [k for k in lead if any(w in k for w in ("score", "points", "rental", "estimate"))]
+
+
+def test_checks_are_plain_yes_or_no_facts(leads_for):
+    leads = leads_for(permit("A", stname="1 A", value=999_999.0), permit("B", stname="2 B", value=1_000_000.0),
+                      permit("C", stname="3 C", value=2_000_000.0, units_added=8.0), sites=[site(address="9 Test St")])
+    assert [(x["checks"], x["cost"]) for x in leads] == [
+        (["big", "homes"], 2e6), (["big"], 1e6), (["active"], 0), ([], 999_999)]
 
 
 def test_city_permits_are_listed_by_cost(leads_for):

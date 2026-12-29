@@ -1,7 +1,7 @@
 """List Buffalo job sites using only what official records say.
 
-No scores and no estimates. Sites with construction dates filed with New York
-State come first, then city permits from highest to lowest cost.
+Three yes/no checks pick the suggested sites: active with the state, a big
+permit cost, or new homes. More checks passed comes first, then higher cost.
 """
 import argparse
 import html
@@ -268,9 +268,19 @@ def active_state_sites(db, today, areas):
     return found
 
 
+def add_checks(lead, config):
+    """The yes/no facts that make a site worth suggesting. No points, no weights."""
+    # At a state-listed site the project may be on an earlier permit.
+    earlier = lead["earlier"]["value"] if lead["state"] and lead["earlier"] else 0
+    lead["cost"] = max(lead["value"], earlier)
+    passed = {"active": lead["state"] is not None, "big": lead["cost"] >= config["big_job"],
+              "homes": lead["units_added"] > 0}
+    lead["checks"] = [name for name, yes in passed.items() if yes]
+    return lead
+
+
 def sort_leads(leads):
-    return sorted(leads, key=lambda x: (x["state"] is None, x["state"]["start"] if x["state"] else "",
-                                        -x["value"], x["address"]))
+    return sorted(leads, key=lambda x: (-len(x["checks"]), -x["cost"], x["address"]))
 
 
 def build_leads(db, config, today, areas=None):
@@ -308,7 +318,7 @@ def build_leads(db, config, today, areas=None):
         else:
             earlier = [p for p in past_by_street.get(key, []) if same_place(site, p)]
             leads.append(use_biggest_permit(state_lead(site, hood, earlier, phones, config)))
-    return sort_leads(leads)
+    return sort_leads([add_checks(lead, config) for lead in leads])
 
 
 def shorten(text, limit):
@@ -322,6 +332,7 @@ def print_lead(rank, lead):
         print(f"   {s['name']}: construction {s['start']} to {s['end']} (dates filed with New York State)")
     if lead["permits"]:
         print(f"   {money(lead['value'])} | {lead['main_type']} permit issued {lead['issued']}")
+    print(f"   Checks passed: {', '.join(lead['checks']) or 'none'}")
     if lead["description"]:
         print(f"   {shorten(lead['description'], 200)}")
     print(f"   Contact: {lead['contact'] or 'none listed'} | {lead['phone'] or 'no phone listed'}")
@@ -343,7 +354,7 @@ def main(argv=None):
     finally:
         db.close()
     shown = [x for x in leads if not x["homeowner"]]
-    print(f"{len(shown):,} job sites; {sum(bool(x['state']) for x in shown)} have construction dates on file; "
+    print(f"{len(shown):,} job sites; {sum(bool(x['checks']) for x in shown)} suggested; "
           f"{len(leads) - len(shown):,} possible private homeowners left out")
     for rank, lead in enumerate(shown[:args.top], 1):
         print_lead(rank, lead)

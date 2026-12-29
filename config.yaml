@@ -1,4 +1,10 @@
-# Settings. Nothing here scores a job or guesses a number.
+# Settings.
+
+# A site is suggested when it passes at least one check:
+#   active  New York State lists it as active and its filed end date has not passed
+#   big     its permit cost is at least this much (our choice, change it freely)
+#   homes   its permit adds homes
+big_job: 1000000
 
 window_days: 90          # list sites with a city permit issued this recently
 earlier_days: 730        # also show the biggest earlier permit at the same site
