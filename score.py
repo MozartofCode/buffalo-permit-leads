@@ -186,7 +186,8 @@ def rental_estimate(job, value, start_from, config, today, already_active):
     low, high = row["units_low"], row["units_high"]
     count = str(low) if low == high else f"{low}-{high}"
     return {"rental_window": f"{start} to {end} ({note})",
-            "rental_units": f"{count} unit{'s' if high > 1 else ''} (estimate)"}
+            "rental_units": f"{count} unit{'s' if high > 1 else ''} (estimate)",
+            "rental_start": str(start), "rental_end": str(end), "units_low": low, "units_high": high}
 
 
 def contact_for(permit, contractors):

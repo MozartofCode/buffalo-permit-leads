@@ -155,6 +155,12 @@ def test_rental_window_length_and_ended_note():
     assert "may already be over" in old["rental_window"]
 
 
+def test_estimate_parts_match_the_labelled_text(leads_for):
+    [lead] = leads_for(permit("A", value=1_000_000.0))
+    assert lead["rental_window"] == f"{lead['rental_start']} to {lead['rental_end']} (estimate)"
+    assert lead["rental_units"] == f"{lead['units_low']}-{lead['units_high']} units (estimate)"
+
+
 def homeowner(apno="H", **kw):
     return permit(apno, **{"applicant": "PAT SAMPLE", "licno": None, "property_class_code": "210", **kw})
 
