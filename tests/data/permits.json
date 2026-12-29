@@ -1,0 +1,7 @@
+[
+ {"apno":"GC26-1","aptype":"GC","issued":"2026-12-01T00:00:00.000","expdate":"2027-06-01T00:00:00.000","stname":"1 TEST","applicant":"EXAMPLE BUILDERS LLC","licno":"GNC11-1","value":"500000.0","units_added":"4","descofwork":"New construction"},
+ {"apno":"REP26-2","aptype":"REPAIR","issued":"2026-12-02T00:00:00.000","expdate":"2027-06-02T00:00:00.000","stname":"2 TEST","applicant":"SAMPLE ROOFING INC","value":"20000.0","descofwork":"Roof"},
+ {"apno":"PLUM26-3","aptype":"PLUMBING","issued":"2026-12-03T00:00:00.000","stname":"3 TEST","value":"900.0"},
+ {"apno":"OLD-4","aptype":"NEW RESI","issued":"2010-01-05T00:00:00.000","stname":"4 TEST"},
+ {"apno":"ELEC26-5","aptype":"ELECTRICAL","issued":"2026-12-05T00:00:00.000","stname":"5 TEST","value":"0"}
+]
