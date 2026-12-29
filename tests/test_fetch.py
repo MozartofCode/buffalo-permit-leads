@@ -3,6 +3,7 @@ import email.message
 import io
 import json
 import urllib.error
+import zipfile
 from datetime import date
 from pathlib import Path
 
@@ -165,3 +166,42 @@ def test_token_goes_in_header_only(monkeypatch, token):
     fetch.get_json("x", {"$limit": 1}, opener)
     assert requests[0].get_header("X-app-token") == token
     assert "secret-token" not in requests[0].full_url
+
+
+def workbook(*rows):
+    """A tiny .xlsx: first column uses shared strings, the rest inline values."""
+    strings = [r[0] for r in rows]
+    space = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    cells = lambda n, r: f'<c r="A{n}" t="s"><v>{n - 1}</v></c>' + "".join(
+        f'<c r="{chr(66 + i)}{n}" t="inlineStr"><is><t>{v}</t></is></c>' for i, v in enumerate(r[1:]) if v)
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as book:
+        book.writestr("xl/sharedStrings.xml", f"<sst {space}>" + "".join(f"<si><t>{s}</t></si>" for s in strings) + "</sst>")
+        book.writestr("xl/worksheets/sheet1.xml", f"<worksheet {space}><sheetData>" + "".join(
+            f'<row r="{n}">{cells(n, r)}</row>' for n, r in enumerate(rows, 1)) + "</sheetData></worksheet>")
+    return out.getvalue()
+
+
+STATE_HEAD = ("ProgramID", "FacilityName", "ConsStart", "ConsEnd", "TerminationStatus", "OOContactName",
+              "OOContactFName", "OOContactLName", "FacilityZip", "DisturbArea")
+
+
+def test_state_sites_keep_filed_dates_and_drop_private_names(db):
+    data = workbook(STATE_HEAD, ("NYR1", "Tower", "5/4/2026", "8/11/2027", "Active", "Owner LLC", "Pat", "Sample", "14201-1", "1.2"),
+                    ("NYR2", "House", "", "bad", "Active", "Pat Sample", "Pat", "Sample", "", ""))
+    assert fetch.refresh_state_sites(db, lambda: data) == 2
+    rows = db.execute('SELECT id, start, "end", owner, zip, acres FROM state_sites ORDER BY id').fetchall()
+    assert rows == [("NYR1", "2026-05-04", "2027-08-11", "Owner LLC", "14201", 1.2), ("NYR2", None, None, None, None, None)]
+
+
+@pytest.mark.parametrize("data", [b"<html>down</html>", workbook(STATE_HEAD), workbook(("Other",), ("x",))])
+def test_bad_state_file_keeps_the_old_copy(db, data):
+    fetch.replace_table(db, "state_sites", [["OLD"] + [None] * 12])
+    with pytest.raises(fetch.FetchError):
+        fetch.refresh_state_sites(db, lambda: data)
+    assert db.execute("SELECT id FROM state_sites").fetchall() == [("OLD",)]
+
+
+def test_registry_is_replaced(db):
+    api = lambda ds, p: [{"certificate_number": "1", "business_name": "Pipe Inc", "phone": "7165550111"}] if not p["$offset"] else []
+    assert fetch.refresh_registry(db, api) == 1

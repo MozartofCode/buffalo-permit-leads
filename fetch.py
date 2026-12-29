@@ -1,23 +1,34 @@
-"""Download City of Buffalo permits and contractor licences into SQLite.
+"""Download official Buffalo permit and construction records into SQLite.
+
+Sources: city permits and contractor licences, New York State construction
+stormwater filings (with construction dates) and the state contractor registry.
 
 First run: full history. Later runs: permits issued in the last 60 days.
 Use --full to refresh everything, including edits to older permits.
 """
 import argparse
 import http.client
+import io
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ElementTree
+import zipfile
 from datetime import date, datetime, timedelta, timezone
 
 BASE_URL = "https://data.buffalony.gov/resource"
 PERMITS = "9p2d-f3yt"
 CONTRACTORS = "264u-ukjs"
+STATE_URL = "https://data.ny.gov/resource"
+REGISTRY = "i4jv-zkey"
+# Construction sites that filed under the state stormwater permit, Erie County.
+STATE_SITES_URL = "https://extapps.dec.ny.gov/fs/projects/constructionstormwater/NOISpreadsheets/ERIE.xlsx"
 DB_PATH = "permits.db"
 PAGE_SIZE = 25_000
 LOOKBACK_DAYS = 60
@@ -43,6 +54,11 @@ CONTRACTOR_CATEGORIES = [
 ]
 
 
+REGISTRY_FIELDS = ["certificate_number", "business_name", "dba_name", "phone", "city", "state"]
+SITE_FIELDS = ["id", "name", "address", "zip", "latitude", "longitude", "owner", "start", "end",
+               "acres", "authorized", "status", "scope"]
+
+
 class FetchError(RuntimeError):
     pass
 
@@ -55,20 +71,28 @@ def _wait_seconds(attempt, retry_after=None):
     return min(max(wait, 0), MAX_WAIT)
 
 
-def get_json(dataset, params, opener=urllib.request.urlopen, sleep=time.sleep):
-    """GET rows from the API, retrying on 429, 5xx and network errors."""
-    url = f"{BASE_URL}/{dataset}.json?{urllib.parse.urlencode(params)}"
+def get_json(dataset, params, opener=urllib.request.urlopen, sleep=time.sleep, base=BASE_URL):
+    """GET rows from a Socrata API."""
+    url = f"{base}/{dataset}.json?{urllib.parse.urlencode(params)}"
     request = urllib.request.Request(url, headers={"Accept": "application/json"})
     token = os.environ.get("SOCRATA_APP_TOKEN")
     if token:
         # Unredirected: the token is never forwarded to another host.
         request.add_unredirected_header("X-App-Token", token)
+    return download(request, json.load, opener, sleep)
 
+
+def get_state_json(dataset, params):
+    return get_json(dataset, params, base=STATE_URL)
+
+
+def download(request, read, opener=urllib.request.urlopen, sleep=time.sleep):
+    """Open a request, retrying on 429, 5xx and network errors."""
     for attempt in range(MAX_TRIES):
         retry_after = None
         try:
             with opener(request, timeout=120) as response:
-                return json.load(response)
+                return read(response)
         except urllib.error.HTTPError as err:
             if err.code != 429 and err.code < 500:
                 detail = err.read(500).decode("utf-8", "replace")
@@ -118,6 +142,10 @@ def connect(path=DB_PATH):
         contractor_columns = ", ".join(
             f"{f} TEXT" + (" PRIMARY KEY" if f == "licenseno" else "") for f in CONTRACTOR_FIELDS)
         db.execute(f"CREATE TABLE IF NOT EXISTS contractors ({contractor_columns})")
+        db.execute(f"CREATE TABLE IF NOT EXISTS registry ({', '.join(f'{f} TEXT' for f in REGISTRY_FIELDS)})")
+        numbers = ("latitude", "longitude", "acres")
+        db.execute("CREATE TABLE IF NOT EXISTS state_sites ("
+                   + ", ".join(f'"{f}" {"REAL" if f in numbers else "TEXT"}' for f in SITE_FIELDS) + ")")
         db.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
     return db
 
@@ -181,6 +209,93 @@ def refresh_contractors(db, get, page_size=PAGE_SIZE):
     return db.execute("SELECT count(*) FROM contractors").fetchone()[0]
 
 
+def replace_table(db, table, rows):
+    """Swap in a fresh copy, but never replace good data with nothing."""
+    if not rows:
+        raise FetchError(f"The {table} download came back empty; keeping the old copy")
+    marks = ", ".join("?" * len(rows[0]))
+    with db:
+        db.execute(f"DELETE FROM {table}")
+        db.executemany(f"INSERT INTO {table} VALUES ({marks})", rows)
+    return len(rows)
+
+
+def refresh_registry(db, get=get_state_json, page_size=PAGE_SIZE):
+    rows = [[_clean_text(r.get(f)) for f in REGISTRY_FIELDS]
+            for page in iter_pages(get, REGISTRY, "status = 'Active'", page_size) for r in page]
+    return replace_table(db, "registry", rows)
+
+
+def read_xlsx(data):
+    """Rows of the first sheet as dicts keyed by the header row."""
+    space = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+
+    def text(node):
+        return "".join(t.text or "" for t in node.iter(space + "t"))
+
+    with zipfile.ZipFile(io.BytesIO(data)) as book:
+        names = book.namelist()
+        shared = []
+        if "xl/sharedStrings.xml" in names:
+            shared = [text(s) for s in ElementTree.fromstring(book.read("xl/sharedStrings.xml"))]
+        sheet = ElementTree.fromstring(book.read("xl/worksheets/sheet1.xml"))
+    header, rows = None, []
+    for row in sheet.iter(space + "row"):
+        cells = {}
+        for cell in row:
+            value = cell.findtext(space + "v")
+            if cell.get("t") == "s" and value is not None:
+                value = shared[int(value)]
+            elif cell.get("t") == "inlineStr":
+                value = text(cell)
+            cells[re.match("[A-Z]+", cell.get("r"))[0]] = value
+        if header is None:
+            header = cells
+        else:
+            rows.append({header[k]: v for k, v in cells.items() if header.get(k)})
+    return rows
+
+
+def _us_date(value):
+    try:
+        return datetime.strptime((value or "").split()[0], "%m/%d/%Y").date().isoformat()
+    except (ValueError, IndexError):
+        return None
+
+
+def _number(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def state_site_values(row):
+    owner = _clean_text(row.get("OOContactName"))
+    person = f"{row.get('OOContactFName') or ''} {row.get('OOContactLName') or ''}"
+    if owner and owner.lower().split() == person.lower().split():
+        owner = None        # a private person, not a business
+    return [_clean_text(row.get("ProgramID")), _clean_text(row.get("FacilityName")),
+            _clean_text(row.get("FacilityAddress1")), (_clean_text(row.get("FacilityZip")) or "")[:5] or None,
+            _number(row.get("Latitude")), _number(row.get("Longitude")), owner,
+            _us_date(row.get("ConsStart")), _us_date(row.get("ConsEnd")), _number(row.get("DisturbArea")),
+            _us_date(row.get("AuthDate")), _clean_text(row.get("TerminationStatus")), _clean_text(row.get("ProjScope"))]
+
+
+def get_state_sites():
+    return download(urllib.request.Request(STATE_SITES_URL), lambda response: response.read())
+
+
+def refresh_state_sites(db, get=get_state_sites):
+    try:
+        rows = read_xlsx(get())
+    except (zipfile.BadZipFile, KeyError, ElementTree.ParseError) as err:
+        raise FetchError(f"The state construction file could not be read ({type(err).__name__})") from err
+    if rows and not {"ProgramID", "ConsStart", "ConsEnd", "TerminationStatus"} <= set().union(*rows):
+        raise FetchError("The state construction file has changed its columns")
+    return replace_table(db, "state_sites", [state_site_values(r) for r in rows])
+
+
 def sync(db, get=get_json, full=False, today=None, page_size=PAGE_SIZE, log=print):
     today = today or date.today()
     seen = datetime.now(timezone.utc).isoformat()
@@ -240,6 +355,8 @@ def main(argv=None):
             print(f"NOTE: {result['not_seen']:,} stored permits were not in this download. "
                   "The city may have removed or re-dated them. Nothing was deleted.")
         print(f"Contractor licences: {refresh_contractors(db, get_json):,}")
+        print(f"State contractor registry: {refresh_registry(db):,}")
+        print(f"State construction filings, Erie County: {refresh_state_sites(db):,}")
     except FetchError as err:
         print(f"ERROR: {err}", file=sys.stderr)
         return 1
