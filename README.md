@@ -1,6 +1,6 @@
 # Buffalo job sites
 
-Lists active Buffalo construction sites and who to call about portable toilets. Everything comes from free official records. Nothing is scored or estimated.
+Lists active Buffalo construction sites and who to call about portable toilets. The facts come from free official records, with no estimates.
 
 ## Set up once
 
@@ -46,12 +46,17 @@ Once a month, run `fetch.py --full` to catch changes to older permits.
 | Construction start and end dates for larger sites | [New York State stormwater filings](https://extapps.dec.ny.gov/fs/projects/constructionstormwater/NOISpreadsheets/), Erie County |
 | Phone numbers | [City contractor licences](https://data.buffalony.gov/d/264u-ukjs), then the [state contractor registry](https://data.ny.gov/d/i4jv-zkey) |
 
-## The order
+## How sites are picked
 
-1. Sites the state lists as active, with a filed end date that hasn't passed.
-2. Sites with a city permit from the last 90 days, highest permit cost first.
+A site is suggested when it passes at least one check:
 
-You can change the 90 days in `config.yaml`.
+| Check | Meaning |
+|---|---|
+| Active site | New York State lists it as active, and its filed end date hasn't passed |
+| Big job | The permit cost is $1M or more |
+| New homes | The city permit adds homes |
+
+More checks rank higher, then higher cost. The checks are a choice, not a tested forecast. Change the $1M (`big_job`) or the 90 days of permits (`window_days`) in `config.yaml`.
 
 ## Good to know
 
